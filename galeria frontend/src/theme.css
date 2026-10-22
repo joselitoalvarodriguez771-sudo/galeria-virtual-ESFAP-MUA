@@ -1,0 +1,767 @@
+:root {
+  --brand-navy: #172e58;
+  --brand-orange: #ffa000;
+  --brand-orange-soft: #fff3dc;
+  --brand-navy-soft: #e9eef7;
+}
+
+/* Public navigation and page actions */
+.home-navbar,
+.home-dropdown-menu,
+.home-hero,
+.institutional-hero {
+  background-color: var(--brand-navy);
+}
+
+.home-hero {
+  background: linear-gradient(180deg, var(--brand-navy), #102448);
+}
+
+.institutional-hero {
+  background: var(--brand-navy);
+}
+
+.home-logo-box,
+.home-btn-login,
+.home-btn-panel,
+.home-hero-btn {
+  background: var(--brand-orange);
+  color: var(--brand-navy);
+  box-shadow: 0 4px 14px rgb(255 160 0 / 22%);
+}
+
+.home-logo-sub,
+.home-user-name,
+.home-hero-badge,
+.home-welcome-eyebrow,
+.institutional-hero .home-welcome-eyebrow {
+  color: var(--brand-orange);
+}
+
+.home-hero-badge {
+  border-color: rgb(255 160 0 / 55%);
+  background-color: rgb(255 160 0 / 14%);
+}
+
+.home-nav-link:hover,
+.home-nav-link.is-active,
+.home-dropdown-item:hover {
+  color: var(--brand-orange);
+  background-color: rgb(255 160 0 / 12%);
+}
+
+.home-hero-btn {
+  border-radius: 8px;
+}
+
+.home-welcome-link {
+  border-color: var(--brand-navy);
+  background: var(--brand-navy);
+}
+
+.home-welcome-link-secondary {
+  background: transparent;
+  color: var(--brand-navy);
+}
+
+.home-footer a,
+.home-galeria-title,
+.gallery-card-title,
+.institutional-card h2,
+.institutional-card h3 {
+  color: var(--brand-navy);
+}
+
+/* Gallery: retain the artwork photography while replacing the old earth/green theme */
+.gallery-page {
+  background-color: var(--brand-navy);
+  background-image:
+    linear-gradient(180deg, rgb(23 46 88 / 82%), rgb(23 46 88 / 94%) 42%, rgb(23 46 88 / 88%)),
+    var(--gallery-cover);
+}
+
+.gallery-banner {
+  background-color: var(--brand-navy);
+  background-image:
+    linear-gradient(90deg, rgb(23 46 88 / 92%) 0%, rgb(23 46 88 / 78%) 55%, rgb(23 46 88 / 50%) 100%),
+    var(--gallery-cover);
+}
+
+.gallery-banner h1 em,
+.gallery-kicker,
+.gallery-banner-stamp,
+.gallery-banner-caption span,
+.gallery-intro .home-welcome-eyebrow,
+.gallery-edition-mark strong,
+.gallery-featured-kicker,
+.gallery-featured-details .gallery-featured-author-mark,
+.gallery-featured-button,
+.gallery-collection-heading .home-welcome-eyebrow {
+  color: var(--brand-orange);
+}
+
+.gallery-kicker span,
+.gallery-featured-kicker span {
+  background: var(--brand-orange);
+}
+
+.gallery-intro .home-galeria-title,
+.gallery-card-title {
+  color: var(--brand-navy);
+}
+
+.gallery-filter-panel {
+  border-color: rgb(23 46 88 / 15%);
+  background: rgb(255 255 255 / 94%);
+}
+
+.gallery-filter-panel .home-filtro-label,
+.gallery-results,
+.gallery-card-meta {
+  color: var(--brand-navy);
+}
+
+.gallery-filter-panel .home-filtro-select:focus {
+  border-color: var(--brand-orange);
+  box-shadow: 0 0 0 3px rgb(255 160 0 / 18%);
+}
+
+.gallery-clear-button,
+.gallery-featured-view {
+  background: var(--brand-navy);
+  color: #ffffff;
+}
+
+.gallery-clear-button:hover {
+  background: var(--brand-orange);
+  color: var(--brand-navy);
+}
+
+.gallery-live-dot,
+.gallery-results-note span,
+.gallery-artwork-category,
+.gallery-artwork-year,
+.gallery-author-mark {
+  color: var(--brand-orange);
+}
+
+.gallery-live-dot,
+.gallery-author-mark {
+  background: var(--brand-orange-soft);
+}
+
+.gallery-artwork-card {
+  border-color: rgb(23 46 88 / 14%);
+  background: #ffffff;
+}
+
+.gallery-artwork-card .home-obra-img-box,
+.gallery-featured-image {
+  background: var(--brand-navy-soft);
+}
+
+.gallery-featured {
+  border-color: rgb(255 160 0 / 30%);
+  background: linear-gradient(125deg, rgb(23 46 88 / 98%), rgb(18 37 73 / 97%)), var(--gallery-cover);
+}
+
+.gallery-featured-image:focus-visible {
+  outline-color: var(--brand-orange);
+}
+
+.gallery-featured-button {
+  border-bottom-color: rgb(255 160 0 / 65%);
+}
+
+.gallery-featured-button:hover {
+  color: #ffc04d;
+}
+
+.gallery-collection-heading {
+  border-bottom-color: rgb(255 255 255 / 28%);
+}
+
+/* Authentication */
+.login-container,
+.register-container {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgb(255 160 0 / 17%), transparent 38%),
+    linear-gradient(145deg, var(--brand-navy) 0%, #203d6c 75%, var(--brand-navy) 140%);
+}
+
+.login-card,
+.register-card {
+  border-top-color: var(--brand-orange);
+}
+
+.login-logo-box,
+.register-logo-box,
+.login-btn,
+.register-btn {
+  background: var(--brand-orange);
+  color: var(--brand-navy);
+}
+
+.login-title,
+.register-title {
+  color: var(--brand-navy);
+}
+
+.login-form .form-control:focus,
+.register-form .form-control:focus {
+  border-color: var(--brand-orange);
+  box-shadow: 0 0 0 3px rgb(255 160 0 / 18%);
+}
+
+.login-card a,
+.register-card a {
+  color: var(--brand-navy);
+}
+
+/* Admin, teacher, student, and shared panels */
+.admin-sidebar,
+.alumno-sidebar,
+.profesor-sidebar,
+.panel-sidebar {
+  background-color: var(--brand-navy);
+}
+
+.admin-sidebar-logo,
+.alumno-sidebar-logo,
+.profesor-sidebar-logo {
+  background: var(--brand-orange);
+  color: var(--brand-navy);
+}
+
+.admin-sidebar-subtitle,
+.alumno-sidebar-subtitle,
+.profesor-sidebar-subtitle,
+.panel-brand small {
+  color: var(--brand-orange);
+}
+
+.admin-nav-btn.active,
+.alumno-nav-btn.active,
+.profesor-nav-btn.active,
+.panel-nav.active {
+  background-color: rgb(255 160 0 / 14%);
+  color: var(--brand-orange);
+}
+
+.admin-header-title,
+.alumno-header-title,
+.profesor-header-title,
+.admin-header-user strong,
+.alumno-header-user strong,
+.profesor-header-user strong,
+.obra-titulo,
+.subir-obra-titulo {
+  color: var(--brand-navy);
+}
+
+.perfil-banner,
+.profesor-table th {
+  background: var(--brand-navy);
+}
+
+.perfil-avatar-iniciales {
+  background-color: var(--brand-orange);
+  color: var(--brand-navy);
+}
+
+.perfil-especialidad {
+  color: var(--brand-navy);
+}
+
+.btn-solicitud-codigo,
+.btn-enviar-obra,
+.btn-calificar,
+.btn-modal-primario,
+.panel-button:not(.secondary):not(.danger) {
+  border-color: transparent;
+  background-color: var(--brand-orange);
+  color: var(--brand-navy);
+}
+
+.codigo-simulado-box {
+  border-color: var(--brand-orange);
+  background-color: var(--brand-orange-soft);
+  color: var(--brand-navy);
+}
+
+.gallery-page .gallery-message {
+  border-color: rgb(255 160 0 / 45%);
+  background: rgb(255 255 255 / 92%);
+  color: var(--brand-navy);
+}
+
+/* Home hero and welcome section */
+.home-public-page .home-hero-title,
+.home-public-page .home-hero-title em,
+.home-public-page .home-hero-subtitle,
+.home-public-page .home-hero-badge,
+.home-public-page .home-hero-caption,
+.home-public-page .home-scroll-cue,
+.home-public-page .home-hero-arrow {
+  color: var(--brand-orange);
+}
+
+.home-public-page .home-hero-badge span,
+.home-public-page .home-scroll-cue span {
+  background: var(--brand-orange);
+}
+
+.home-public-page .home-hero-btn {
+  border-color: var(--brand-orange);
+  background: var(--brand-orange);
+  color: var(--brand-navy);
+}
+
+.home-public-page .home-hero-btn:hover {
+  background: #ffc04d;
+  color: var(--brand-navy);
+}
+
+.home-public-page .home-welcome {
+  background: var(--brand-navy);
+}
+
+.home-public-page .home-welcome::before {
+  border-color: rgb(255 160 0 / 38%);
+}
+
+.home-public-page .home-welcome-mark {
+  border-color: rgb(255 160 0 / 65%);
+  color: var(--brand-orange);
+}
+
+.home-public-page .home-welcome .home-welcome-eyebrow,
+.home-public-page .home-welcome h2,
+.home-public-page .home-welcome h2 em,
+.home-public-page .home-welcome > .home-welcome-copy > p:not(.home-welcome-eyebrow),
+.home-public-page .home-welcome-side-note {
+  color: var(--brand-orange);
+}
+
+.home-public-page .home-welcome-link {
+  border-color: var(--brand-orange);
+  background: var(--brand-orange);
+  color: var(--brand-navy);
+}
+
+.home-public-page .home-welcome-link:hover {
+  background: #ffc04d;
+}
+
+.home-public-page .home-welcome-link-secondary {
+  background: transparent;
+  color: var(--brand-orange);
+}
+
+.home-public-page .home-welcome-link-secondary:hover {
+  background: rgb(255 160 0 / 12%);
+}
+
+/* Compact, square artwork thumbnails */
+.gallery-page .gallery-masonry {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+  column-count: unset;
+}
+
+.gallery-page .gallery-artwork-card {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  margin: 0;
+}
+
+.gallery-page .gallery-artwork-card .home-obra-img-box {
+  aspect-ratio: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.gallery-page .gallery-artwork-card .home-obra-detalles {
+  padding: 12px;
+}
+
+.gallery-page .gallery-card-description,
+.gallery-page .gallery-card-meta {
+  display: none;
+}
+
+.gallery-page .gallery-card-title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.gallery-page .gallery-artwork-category {
+  margin-bottom: 6px;
+}
+
+@media (max-width: 720px) {
+  .gallery-page .gallery-masonry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .gallery-page .gallery-masonry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.gallery-edition-mark {
+  border-color: rgb(255 160 0 / 45%);
+  color: rgb(255 255 255 / 72%);
+  text-align: right;
+}
+
+.gallery-edition-mark strong {
+  color: var(--brand-orange);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.gallery-section-tabs {
+  display: flex;
+  max-width: 1300px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 auto 30px;
+  padding: 8px;
+  border: 1px solid rgb(255 160 0 / 28%);
+  border-radius: 8px;
+  background: var(--brand-navy);
+}
+
+.gallery-section-tab {
+  position: relative;
+  display: flex;
+  flex: 1 1 170px;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.gallery-section-tab:hover {
+  transform: translateY(-2px);
+  color: var(--brand-orange);
+}
+
+.gallery-section-tab.is-active {
+  background: var(--brand-orange);
+  color: var(--brand-navy);
+}
+
+.gallery-section-tab:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.gallery-section-panel {
+  max-width: 1300px;
+  margin: 0 auto;
+  outline: none;
+  scroll-margin-top: 88px;
+}
+
+.gallery-section-heading {
+  margin: 0 0 24px;
+  animation: gallery-enter 500ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.gallery-section-heading .home-welcome-eyebrow {
+  margin: 0 0 8px;
+  color: var(--brand-orange);
+}
+
+.gallery-section-heading h2 {
+  margin: 0 0 8px;
+  color: var(--brand-navy);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+  font-weight: 500;
+}
+
+.gallery-section-heading > p:last-child {
+  margin: 0;
+  color: #52627a;
+}
+
+.gallery-page .gallery-masonry {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 18px;
+  column-count: unset;
+}
+
+.gallery-page .gallery-artwork-card {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid rgb(23 46 88 / 15%);
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 5px 18px rgb(23 46 88 / 9%);
+  animation: gallery-card-reveal 580ms cubic-bezier(.2,.7,.25,1) both;
+  animation-delay: calc(var(--card-index, 0) * 35ms);
+  transition: transform 260ms ease, box-shadow 260ms ease, border-color 260ms ease;
+}
+
+.gallery-page .gallery-artwork-card:hover {
+  z-index: 2;
+  transform: translateY(-6px) rotate(-0.25deg);
+  border-color: rgb(255 160 0 / 72%);
+  box-shadow: 0 16px 30px rgb(23 46 88 / 18%);
+}
+
+.gallery-page .gallery-artwork-card .home-obra-img-box {
+  aspect-ratio: 1;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--brand-navy-soft);
+}
+
+.gallery-page .gallery-artwork-card .home-obra-image {
+  transition: transform 500ms cubic-bezier(.2,.65,.25,1), filter 400ms ease;
+}
+
+.gallery-page .gallery-artwork-card:hover .home-obra-image {
+  transform: scale(1.06);
+  filter: saturate(1.08);
+}
+
+.gallery-page .gallery-artwork-card .home-obra-detalles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 13px;
+}
+
+.gallery-page .gallery-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--brand-navy);
+  font-size: 1rem;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.gallery-page .gallery-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: #52627a;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.gallery-page .gallery-artwork-category {
+  margin: 0;
+  color: #b87500;
+}
+
+.gallery-rating-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 4px;
+  color: #9b6200;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.gallery-artwork-open {
+  padding: 8px 12px;
+  border: 1px solid rgb(255 160 0 / 62%);
+  border-radius: 4px;
+  background: rgb(23 46 88 / 92%);
+  color: #ffffff;
+  font-family: inherit;
+  font-style: normal;
+}
+
+.gallery-lightbox-content {
+  display: grid;
+  width: min(1200px, 94vw);
+  max-height: calc(100vh - 112px);
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  overflow: auto;
+  border: 1px solid rgb(255 160 0 / 48%);
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: default;
+  animation: gallery-image-in 300ms cubic-bezier(.2,.7,.25,1) both;
+}
+
+.gallery-lightbox-content .home-lightbox-image {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: calc(100vh - 112px);
+  min-height: 420px;
+  background: var(--brand-navy);
+}
+
+.gallery-lightbox-details {
+  align-self: stretch;
+  padding: clamp(24px, 4vw, 48px);
+  color: var(--brand-navy);
+}
+
+.gallery-lightbox-category {
+  margin: 0 0 10px;
+  color: #a56500;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gallery-lightbox-details .home-lightbox-title {
+  position: static;
+  margin: 0 0 14px;
+  color: var(--brand-navy);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  line-height: 1.15;
+  text-align: left;
+}
+
+.gallery-lightbox-description {
+  margin: 0 0 24px;
+  color: #52627a;
+  line-height: 1.65;
+}
+
+.gallery-lightbox-details dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.gallery-lightbox-details dl > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid rgb(23 46 88 / 12%);
+}
+
+.gallery-lightbox-details dt {
+  color: #65758d;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.gallery-lightbox-details dd {
+  margin: 0;
+  color: var(--brand-navy);
+  font-size: 0.85rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.gallery-lightbox-close {
+  z-index: 2;
+  border-color: var(--brand-orange);
+  background: var(--brand-navy);
+  color: #ffffff;
+}
+
+@media (max-width: 720px) {
+  .gallery-section-tabs {
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+
+  .gallery-section-tab {
+    flex-basis: calc(50% - 6px);
+    min-height: 44px;
+    padding: 9px 10px;
+    font-size: 0.83rem;
+  }
+
+  .gallery-page .gallery-masonry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .gallery-page .gallery-artwork-card .home-obra-detalles {
+    gap: 5px;
+    padding: 10px;
+  }
+
+  .gallery-page .gallery-card-title {
+    font-size: 0.88rem;
+  }
+
+  .gallery-page .gallery-card-description {
+    font-size: 0.74rem;
+  }
+
+  .gallery-lightbox-content {
+    max-height: calc(100vh - 84px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gallery-lightbox-content .home-lightbox-image {
+    height: min(52vh, 430px);
+    min-height: 0;
+  }
+
+  .gallery-lightbox-details {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 420px) {
+  .gallery-page .gallery-masonry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .gallery-page .gallery-card-description {
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-section-heading,
+  .gallery-page .gallery-artwork-card,
+  .gallery-lightbox-content {
+    animation: none;
+  }
+
+  .gallery-section-tab,
+  .gallery-page .gallery-artwork-card,
+  .gallery-page .gallery-artwork-card .home-obra-image {
+    transition: none;
+  }
+}

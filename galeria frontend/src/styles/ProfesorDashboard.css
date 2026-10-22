@@ -1,0 +1,281 @@
+.profesor-dashboard-container {
+  display: flex;
+  min-height: 100vh;
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: #f8fafc;
+  position: relative;
+}
+
+/* SIDEBAR */
+.profesor-sidebar {
+  width: 260px;
+  background-color: #0a192f;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.profesor-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding-left: 8px;
+}
+
+.profesor-sidebar-logo {
+  background: #10b981;
+  color: #ffffff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-weight: 900;
+  font-size: 1.1rem;
+}
+
+.profesor-sidebar-title {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #ffffff;
+}
+
+.profesor-sidebar-subtitle {
+  font-size: 0.75rem;
+  color: #34d399;
+  font-weight: 600;
+}
+
+.profesor-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.profesor-nav-btn {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: none;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.profesor-nav-btn.active {
+  background-color: #1e293b;
+  color: #34d399;
+  font-weight: 700;
+}
+
+.profesor-nav-btn.inactive {
+  background-color: transparent;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.profesor-logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background-color: #ef4444;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* MAIN */
+.profesor-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.profesor-header {
+  height: 70px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+}
+
+.profesor-header-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.profesor-header-user {
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.profesor-header-user strong {
+  color: #0f172a;
+}
+
+.profesor-content-area {
+  padding: 32px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* VISTAS */
+.profesor-empty-box {
+  background-color: #ffffff;
+  padding: 40px;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+}
+
+.profesor-obras-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+}
+
+.profesor-obra-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.profesor-obra-img-box {
+  height: 200px;
+  background-color: #cbd5e1;
+  position: relative;
+}
+
+.profesor-obra-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profesor-obra-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background-color: #854d0e;
+  color: #ffffff;
+}
+
+.profesor-obra-body {
+  padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.btn-calificar {
+  width: 100%;
+  padding: 12px;
+  background-color: #059669;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* TABLA HISTORIAL */
+.profesor-tabla-container {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  overflow: hidden;
+}
+
+.profesor-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.profesor-table th {
+  padding: 16px;
+  background-color: #0a192f;
+  color: #ffffff;
+}
+
+.profesor-table td {
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+/* PERFIL */
+.profesor-perfil-card {
+  background-color: #ffffff;
+  padding: 32px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  max-width: 500px;
+  color: #0f172a;
+}
+
+/* MODALES */
+.profesor-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(10, 25, 47, 0.8);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 4000;
+}
+
+.profesor-modal-content {
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 28px;
+  width: 90%;
+  max-width: 550px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.profesor-modal-input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  box-sizing: border-box;
+  color: #0f172a;
+  background-color: #ffffff;
+}
+
+.profesor-modal-textarea {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  box-sizing: border-box;
+  color: #0f172a;
+  background-color: #ffffff;
+}
