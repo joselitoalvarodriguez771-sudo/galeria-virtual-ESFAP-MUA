@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
 import { PanelObraCard, PanelObraModal } from '../components/PanelObra';
+import PerfilUsuario from '../components/PerfilUsuario';
 import '../styles/Panel.css';
 
 export default function ProfesorDashboard() {
@@ -44,6 +45,10 @@ export default function ProfesorDashboard() {
       setErrorCalificacion('La nota no puede ser menor que 0.');
       return;
     }
+    if (estado_evaluacion === 'Aprobado' && (calificacion === null || calificacion < 11)) {
+      setErrorCalificacion('La calificación mínima para aprobar obra es 11.');
+      return;
+    }
     setErrorCalificacion('');
     setError('');
     setMensaje('');
@@ -68,7 +73,11 @@ export default function ProfesorDashboard() {
   const obrasPendientes = obras.filter((obra) => obra.estado_publicacion === 'Pendiente');
   const obrasRevisadas = obras.filter((obra) => obra.estado_publicacion !== 'Pendiente');
   const obrasVisibles = seccion === 'pendientes' ? obrasPendientes : obrasRevisadas;
-  const salir = () => { logout(); navigate('/', { replace: true }); };
+  const salir = () => {
+    if (!window.confirm('¿Estás seguro de que deseas cerrar sesión?')) return;
+    logout();
+    navigate('/', { replace: true });
+  };
 
   return (
     <div className="panel-shell">
@@ -76,17 +85,20 @@ export default function ProfesorDashboard() {
         <div className="panel-brand">PANEL DOCENTE<small>{usuario?.especialidad?.nombre || 'Sin especialidad'}</small></div>
         <button className={`panel-nav ${seccion === 'pendientes' ? 'active' : ''}`} onClick={() => setSeccion('pendientes')}>Por revisar ({obrasPendientes.length})</button>
         <button className={`panel-nav ${seccion === 'revisadas' ? 'active' : ''}`} onClick={() => setSeccion('revisadas')}>Revisadas ({obrasRevisadas.length})</button>
-        <button className="panel-logout" onClick={salir}>Cerrar sesión</button>
+        <button className={`panel-nav ${seccion === 'perfil' ? 'active' : ''}`} onClick={() => setSeccion('perfil')}>Mi perfil</button>
       </aside>
       <main className="panel-main">
         <header className="panel-header">
-          <h1>{seccion === 'pendientes' ? 'Obras por revisar' : 'Obras revisadas'}</h1>
-          <span>{usuario?.nombres} {usuario?.apellidos} · {usuario?.rol?.nombre_rol} · {usuario?.especialidad?.nombre || 'Sin especialidad'}</span>
+          <h1>{seccion === 'pendientes' ? 'Obras por revisar' : seccion === 'revisadas' ? 'Obras revisadas' : 'Mi perfil'}</h1>
+          <div className="panel-header-actions">
+            <span>{usuario?.nombres} {usuario?.apellidos} · {usuario?.rol?.nombre_rol} · {usuario?.especialidad?.nombre || 'Sin especialidad'}</span>
+            <button className="panel-logout" type="button" onClick={salir}>Cerrar sesión</button>
+          </div>
         </header>
         <section className="panel-content">
           {error && <p className="panel-error" role="alert">{error}</p>}
           {mensaje && <p className="panel-message" role="status">{mensaje}</p>}
-          {obrasVisibles.length === 0 ? <div className="panel-card">{seccion === 'pendientes' ? 'No hay obras pendientes de tu especialidad.' : 'Todavía no has revisado obras de tu especialidad.'}</div> : (
+          {seccion === 'perfil' ? <PerfilUsuario /> : obrasVisibles.length === 0 ? <div className="panel-card">{seccion === 'pendientes' ? 'No hay obras pendientes de tu especialidad.' : 'Todavía no has revisado obras de tu especialidad.'}</div> : (
             <div className="panel-grid">
               {obrasVisibles.map((obra) => (
                 <PanelObraCard
@@ -107,7 +119,7 @@ export default function ProfesorDashboard() {
         {obraSeleccionada && seccion === 'pendientes' && (
           <>
             <div className="panel-form panel-review-form">
-              <label>Calificación (0 a 20, opcional)<input type="number" min="0" max="20" step="0.01"
+              <label>Calificación (0 a 20; mínimo 11 para aprobar)<input type="number" min="0" max="20" step="0.01"
                 value={calificaciones[obraSeleccionada.id_obra] ?? ''}
                 aria-invalid={Boolean(errorCalificacion)}
                 aria-describedby={errorCalificacion ? 'profesor-calificacion-error' : undefined}

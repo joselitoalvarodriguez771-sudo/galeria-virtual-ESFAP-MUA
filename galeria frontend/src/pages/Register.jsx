@@ -32,7 +32,10 @@ export default function Register() {
         setEspecialidades(especialidadesResponse.data);
       })
       .catch((requestError) => {
-        setError(requestError.response?.data?.mensaje || 'No se pudieron cargar roles y especialidades. Revisa el servidor.');
+        const mensaje = requestError.code === 'ERR_NETWORK'
+          ? 'No se pudo conectar con el backend. Inícialo con "npm run dev" desde la carpeta galeria backend y vuelve a cargar la página.'
+          : requestError.response?.data?.mensaje || 'No se pudieron cargar roles y especialidades. Revisa el servidor.';
+        setError(mensaje);
       });
   }, []);
 

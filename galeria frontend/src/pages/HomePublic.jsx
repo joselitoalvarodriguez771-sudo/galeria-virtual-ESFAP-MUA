@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import SiteFooter from '../components/SiteFooter';
 import inicio from '../imgs/inicio.jpg';
-import cajamarca from '../imgs/cajamarca.jpg';
+import imagenInicio from '../imgs/imagen de inicio.jpg';
 import '../styles/HomePublic.css';
 
 export default function HomePublic() {
@@ -158,7 +158,7 @@ export default function HomePublic() {
 
         <section className="home-welcome">
           <div className="home-welcome-mark">
-            <img src={cajamarca} alt="Catedral de Cajamarca" loading="lazy" />
+            <img src={imagenInicio} alt="Arte y cultura de Cajamarca" width="1068" height="909" decoding="async" />
           </div>
           <div className="home-welcome-copy">
             <p className="home-welcome-eyebrow">Escuela Superior de Formación Artística Pública</p>

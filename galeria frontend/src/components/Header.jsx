@@ -10,6 +10,7 @@ export default function Header() {
   const rol = usuario?.rol?.nombre_rol?.toLocaleLowerCase('es') || '';
 
   const handleLogout = () => {
+    if (!window.confirm('¿Estás seguro de que deseas cerrar sesión?')) return;
     logout();
     navigate('/');
   };
@@ -28,6 +29,7 @@ export default function Header() {
       <nav className="home-nav-links" aria-label="Navegación principal">
         <Link className={`home-nav-link${pathname === '/' ? ' is-active' : ''}`} to="/">Inicio</Link>
         <Link className={`home-nav-link${pathname.startsWith('/galeria') ? ' is-active' : ''}`} to="/galeria">Galería</Link>
+        <Link className={`home-nav-link${pathname === '/exposiciones' ? ' is-active' : ''}`} to="/exposiciones">Exposiciones</Link>
         <Link className={`home-nav-link${pathname === '/historia' ? ' is-active' : ''}`} to="/historia">Historia</Link>
       </nav>
       <div className="home-nav-actions">

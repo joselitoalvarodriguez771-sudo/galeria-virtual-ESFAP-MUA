@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import HomePublic from './pages/HomePublic';
 import Galeria from './pages/Galeria';
+import Exposiciones from './pages/Exposiciones';
 import Historia from './pages/Historia';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -17,8 +18,8 @@ export default function App() {
         <Route path="/galeria" element={<Galeria />} />
         <Route path="/galeria/especialidad/:idEspecialidad" element={<Galeria />} />
         <Route path="/galeria/escuela" element={<Galeria />} />
-        <Route path="/galeria/historicas" element={<Galeria />} />
         <Route path="/galeria/todas" element={<Galeria />} />
+        <Route path="/exposiciones" element={<Exposiciones />} />
         <Route path="/historia" element={<Historia />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Register />} />

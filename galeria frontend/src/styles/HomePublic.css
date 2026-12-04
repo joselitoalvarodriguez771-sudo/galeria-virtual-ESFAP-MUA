@@ -384,6 +384,24 @@
   object-fit: contain;
 }
 
+.gallery-no-cover {
+  display: grid;
+  width: 100%;
+  min-height: 240px;
+  place-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #0a192f;
+  color: #e2e8f0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.gallery-detail-no-cover {
+  min-height: 300px;
+  border-radius: 12px;
+}
+
 .home-obra-detalles {
   padding: 20px;
 }
@@ -723,6 +741,16 @@
 }
 
 .institutional-card p:not(.home-welcome-eyebrow) {
+  color: #475569;
+  line-height: 1.8;
+}
+
+.institutional-card ul {
+  padding-left: 1.5rem;
+}
+
+.institutional-card li {
+  margin-bottom: 10px;
   color: #475569;
   line-height: 1.8;
 }
@@ -2222,5 +2250,162 @@
   .home-public-page .home-hero-btn,
   .home-public-page .home-welcome-link {
     transition: none;
+  }
+}
+
+.home-public-page .home-welcome {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(72px, 8vw, 112px) max(calc((100vw - 1240px) / 2), 32px);
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr);
+  align-items: center;
+  text-align: left;
+  background:
+    radial-gradient(ellipse at 18% 50%, rgb(73 111 171 / 25%), transparent 42%),
+    linear-gradient(120deg, #14294d, #203d6c 56%, #172e58);
+}
+
+.home-public-page .home-welcome::before {
+  border: 2px solid rgb(255 192 77 / 34%);
+  border-radius: 20px;
+}
+
+.home-public-page .home-welcome-mark {
+  width: min(100%, 520px);
+  height: auto;
+  aspect-ratio: 1068 / 909;
+  border: 2px solid rgb(255 192 77 / 62%);
+  border-radius: 18px;
+  background: #172e58;
+}
+
+.home-public-page .home-welcome-mark img {
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+}
+
+.home-public-page .home-welcome-copy {
+  flex: 1;
+}
+
+.institutional-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.institutional-hero-copy {
+  max-width: 720px;
+}
+
+.institutional-pergamino {
+  display: block;
+  width: min(40%, 420px);
+  max-height: 320px;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.institutional-watermark {
+  position: fixed;
+  z-index: 2;
+  right: 3vw;
+  bottom: 3vh;
+  width: min(34vw, 340px);
+  max-height: 58vh;
+  object-fit: contain;
+  object-position: bottom;
+  filter: grayscale(1);
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .home-public-page .home-welcome {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .home-public-page .home-welcome-mark {
+    width: min(100%, 520px);
+    aspect-ratio: 1068 / 909;
+    flex-basis: auto;
+    justify-self: center;
+  }
+
+  .home-public-page .home-welcome-copy {
+    text-align: center;
+  }
+
+  .institutional-hero {
+    align-items: center;
+    gap: 12px;
+    padding: 28px 20px;
+  }
+
+  .institutional-pergamino {
+    width: 38%;
+    max-height: 180px;
+  }
+
+  .institutional-watermark {
+    right: 8px;
+    bottom: 8px;
+    width: min(48vw, 220px);
+    max-height: 38vh;
+  }
+
+}
+
+.home-public-page .home-hero-badge {
+  color: rgb(255 255 255 / 88%);
+}
+
+.home-public-page .home-hero-title em {
+  color: var(--brand-orange, #ffa000);
+}
+
+.home-public-page .home-hero-title {
+  color: var(--brand-orange, #ffa000);
+}
+
+.home-public-page .home-welcome .home-welcome-eyebrow {
+  color: rgb(255 255 255 / 86%);
+}
+
+.home-public-page .home-welcome h2,
+.home-public-page .home-welcome h2 em {
+  color: var(--brand-orange, #ffa000);
+}
+
+.home-btn-login,
+.home-btn-panel,
+.home-btn-salir,
+.home-nav-link,
+.home-hero-btn,
+.home-welcome-link,
+.gallery-hero-link,
+.gallery-back-link,
+.gallery-clear-button,
+.gallery-view-toggle button,
+.exhibition-media-close,
+.exhibitions-empty a {
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.home-public-page .home-welcome-link {
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .home-public-page .home-welcome {
+    padding: 60px 24px 78px;
   }
 }

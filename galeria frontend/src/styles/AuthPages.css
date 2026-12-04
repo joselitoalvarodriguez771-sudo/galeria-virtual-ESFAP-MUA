@@ -8,8 +8,8 @@
   min-height: 100vh;
   padding: 32px 16px;
   background:
-    radial-gradient(ellipse at 12% 8%, rgb(56 189 248 / 16%), transparent 38%),
-    linear-gradient(145deg, #0a192f 0%, #142d4e 55%, #0f766e 140%);
+    linear-gradient(145deg, rgb(10 25 47 / 86%), rgb(20 45 78 / 77%) 55%, rgb(15 118 110 / 76%)),
+    url('../imgs/otra identidad.jpg') center / cover no-repeat fixed;
 }
 
 .login-card,

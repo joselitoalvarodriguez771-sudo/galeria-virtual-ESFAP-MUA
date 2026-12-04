@@ -2,13 +2,14 @@ import { useCallback, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
-import { PanelObraCard, PanelObraModal } from '../components/PanelObra';
+import { PanelObraCard, PanelObraModal, VistaPreviaArchivo } from '../components/PanelObra';
+import PerfilUsuario from '../components/PerfilUsuario';
 import '../styles/Panel.css';
 
 const ultimoAnioValido = new Date().getFullYear();
 const nuevoFormulario = () => ({
   título: '', descripción: '', técnica: '', dimensiones: '',
-  anio_creacion: new Date().getFullYear(), materiales: '', soporte: '',
+  anio_creacion: new Date().getFullYear(), ubicacion: '', soporte: '',
   instrumento: '', genero_musical: '', duracion: '', compositor: '',
   archivo: null, portada: null
 });
@@ -27,6 +28,14 @@ export default function AlumnoDashboard() {
   const esMusica = /m[uú]sica/i.test(usuario?.especialidad?.nombre || '');
   const esPintura = /pintura/i.test(usuario?.especialidad?.nombre || '');
   const esEscultura = /escultura/i.test(usuario?.especialidad?.nombre || '');
+  const requiereUbicacion = /pintura|escultura|artes? visuales/i.test(usuario?.especialidad?.nombre || '');
+  const archivoSeleccionadoEsVideo = form.archivo?.type?.startsWith('video/');
+  const archivoSeleccionadoEsAudio = form.archivo?.type?.startsWith('audio/');
+  const seConservaAudioSinPortada = seccion === 'editar' && !form.archivo &&
+    obraEnEdicion?.media_tipo === 'audio';
+  const portadaObligatoria = esMusica && !archivoSeleccionadoEsVideo &&
+    !obraEnEdicion?.imagen_url &&
+    (seccion === 'subir' || archivoSeleccionadoEsAudio || seConservaAudioSinPortada);
   const etiquetaMedia = esMusica ? 'Audio o video de la obra' : 'Imagen de la obra';
   const aceptaMedia = esMusica ? 'audio/*,video/*' : 'image/*';
 
@@ -53,10 +62,10 @@ export default function AlumnoDashboard() {
       setError('Cada archivo puede pesar como máximo 100 MB.');
       return;
     }
-    if (!form.archivo || (esMusica && !form.portada)) {
-      setError(esMusica
-        ? 'Selecciona el audio o video y una imagen de portada.'
-        : 'Selecciona la imagen de la obra.');
+    if (!form.archivo || (portadaObligatoria && !form.portada)) {
+      setError(!form.archivo
+        ? esMusica ? 'Selecciona el audio o video de la obra.' : 'Selecciona la imagen de la obra.'
+        : 'Selecciona una imagen de portada para el audio.');
       return;
     }
     const datos = new FormData();
@@ -66,7 +75,7 @@ export default function AlumnoDashboard() {
     datos.append('dimensiones', form.dimensiones);
     datos.append('anio_creacion', form.anio_creacion);
     datos.append('detalles_especialidad', JSON.stringify({
-      materiales: form.materiales,
+      ubicacion: form.ubicacion,
       soporte: form.soporte,
       instrumento: form.instrumento,
       genero_musical: form.genero_musical,
@@ -74,7 +83,7 @@ export default function AlumnoDashboard() {
       compositor: form.compositor
     }));
     datos.append('archivo', form.archivo);
-    if (esMusica) datos.append('portada', form.portada);
+    if (form.portada) datos.append('portada', form.portada);
     setCargando(true);
     try {
       const { data } = await api.post('/obras', datos);
@@ -99,7 +108,7 @@ export default function AlumnoDashboard() {
       técnica: obra.técnica || '',
       dimensiones: obra.dimensiones || '',
       anio_creacion: obra.anio_creacion || '',
-      materiales: obra.detalles_especialidad?.materiales || '',
+      ubicacion: obra.detalles_especialidad?.ubicacion || '',
       soporte: obra.detalles_especialidad?.soporte || '',
       instrumento: obra.detalles_especialidad?.instrumento || '',
       genero_musical: obra.detalles_especialidad?.genero_musical || '',
@@ -127,7 +136,7 @@ export default function AlumnoDashboard() {
     datos.append('dimensiones', form.dimensiones);
     datos.append('anio_creacion', form.anio_creacion);
     datos.append('detalles_especialidad', JSON.stringify({
-      materiales: form.materiales,
+      ubicacion: form.ubicacion,
       soporte: form.soporte,
       instrumento: form.instrumento,
       genero_musical: form.genero_musical,
@@ -172,6 +181,7 @@ export default function AlumnoDashboard() {
   };
 
   const salir = () => {
+    if (!window.confirm('¿Estás seguro de que deseas cerrar sesión?')) return;
     logout();
     navigate('/', { replace: true });
   };
@@ -184,25 +194,19 @@ export default function AlumnoDashboard() {
         <button className={`panel-nav ${seccion === 'revisadas' ? 'active' : ''}`} onClick={() => setSeccion('revisadas')}>Revisadas ({obrasRevisadas.length})</button>
         <button className={`panel-nav ${seccion === 'subir' ? 'active' : ''}`} onClick={() => setSeccion('subir')}>Subir nueva obra</button>
         <button className={`panel-nav ${seccion === 'perfil' ? 'active' : ''}`} onClick={() => setSeccion('perfil')}>Mi perfil</button>
-        <button className="panel-logout" onClick={salir}>Cerrar sesión</button>
       </aside>
       <main className="panel-main">
         <header className="panel-header">
           <h1>{seccion === 'editar' ? obraEnEdicion?.estado_publicacion === 'Rechazado' ? 'Corregir obra observada' : 'Editar obra pendiente' : seccion === 'subir' ? 'Enviar obra para revisión' : seccion === 'perfil' ? 'Mi perfil' : seccion === 'revisadas' ? 'Obras revisadas' : 'Obras pendientes'}</h1>
-          <span>{usuario?.nombres} {usuario?.apellidos}</span>
+          <div className="panel-header-actions">
+            <span>{usuario?.nombres} {usuario?.apellidos}</span>
+            <button className="panel-logout" type="button" onClick={salir}>Cerrar sesión</button>
+          </div>
         </header>
         <section className="panel-content">
           {error && <p className="panel-error" role="alert">{error}</p>}
           {mensaje && <p className="panel-message" role="status">{mensaje}</p>}
-          {seccion === 'perfil' && (
-            <div className="panel-card">
-              <p><strong>Nombre:</strong> {usuario?.nombres} {usuario?.apellidos}</p>
-              <p><strong>Correo:</strong> {usuario?.correo_electronico}</p>
-              <p><strong>Teléfono:</strong> {usuario?.telefono || 'No registrado'}</p>
-              <p><strong>Rol:</strong> {usuario?.rol?.nombre_rol}</p>
-              <p><strong>Especialidad:</strong> {usuario?.especialidad?.nombre || 'No asignada'}</p>
-            </div>
-          )}
+          {seccion === 'perfil' && <PerfilUsuario />}
           {(seccion === 'subir' || seccion === 'editar') && (
             <div className="panel-card">
               <p>{seccion === 'editar'
@@ -224,7 +228,7 @@ export default function AlumnoDashboard() {
                 <label>Descripción *<textarea required maxLength="5000" value={form.descripción} onChange={(event) => setForm({ ...form, descripción: event.target.value })} /></label>
                 {!esMusica && <label>Técnica *<input required maxLength="100" placeholder="Ej.: óleo, acuarela, modelado..." value={form.técnica} onChange={(event) => setForm({ ...form, técnica: event.target.value })} /></label>}
                 {(esPintura || esEscultura) && <label>Dimensiones *<input required maxLength="50" placeholder="Ej.: 40 x 60 cm" value={form.dimensiones} onChange={(event) => setForm({ ...form, dimensiones: event.target.value })} /></label>}
-                {!esMusica && <label>Materiales *<input required maxLength="150" placeholder="Ej.: óleo, lienzo, arcilla, madera..." value={form.materiales} onChange={(event) => setForm({ ...form, materiales: event.target.value })} /></label>}
+                {requiereUbicacion && <label>Ubicación *<input required maxLength="150" placeholder="Ej.: ESFAP MUA, museo..." value={form.ubicacion} onChange={(event) => setForm({ ...form, ubicacion: event.target.value })} /></label>}
                 {esPintura && <label>Soporte<input maxLength="100" placeholder="Ej.: lienzo, papel, mural..." value={form.soporte} onChange={(event) => setForm({ ...form, soporte: event.target.value })} /></label>}
                 {esMusica && (
                   <>
@@ -239,9 +243,13 @@ export default function AlumnoDashboard() {
                 <label>{etiquetaMedia} * (máximo 100 MB){seccion === 'editar' && ' · opcional si conservas el archivo actual'}<input
                   type="file" accept={aceptaMedia} required={seccion === 'subir'}
                   onChange={(event) => setForm({ ...form, archivo: event.target.files?.[0] || null })} /></label>
-                {esMusica && <label>Portada de la obra * (imagen, máximo 100 MB){seccion === 'editar' && ' · opcional si conservas la portada actual'}<input
-                  type="file" accept="image/*" required={seccion === 'subir'}
-                  onChange={(event) => setForm({ ...form, portada: event.target.files?.[0] || null })} /></label>}
+                <VistaPreviaArchivo archivo={form.archivo} etiqueta="Vista previa del archivo" />
+                {esMusica && <>
+                  <label>Portada del audio (imagen, máximo 100 MB){archivoSeleccionadoEsVideo && ' · no necesaria para video'}{seccion === 'editar' && obraEnEdicion?.imagen_url && ' · opcional si conservas la portada actual'}<input
+                    type="file" accept="image/*" required={portadaObligatoria}
+                    onChange={(event) => setForm({ ...form, portada: event.target.files?.[0] || null })} /></label>
+                  <VistaPreviaArchivo archivo={form.portada} etiqueta="Vista previa de portada" />
+                </>}
                 <div className="panel-actions">
                   <button className="panel-button" disabled={cargando}>{cargando ? 'Guardando…' : seccion === 'editar'
                     ? obraEnEdicion?.estado_publicacion === 'Rechazado' ? 'Guardar y reenviar' : 'Guardar cambios'

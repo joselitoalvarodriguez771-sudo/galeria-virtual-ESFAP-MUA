@@ -1,29 +1,45 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import Header from '../components/Header';
+import VideoReproductor, { VideoVistaPrevia } from '../components/VideoReproductor';
 import SiteFooter from '../components/SiteFooter';
 import { getEspecialidadesApi, getObrasPublicasApi } from '../services/api';
-import artesVisualesCover from '../imgs/artes visuales.jpg';
-import esculturaCover from '../imgs/fondo escultura.jpg';
-import floresCover from '../imgs/fondo flores.jpg';
-import musicaCover from '../imgs/fondomusica.jpg';
-import inicioCover from '../imgs/inicio.jpg';
-import pinturaMarCover from '../imgs/pintura mar.jpg';
-import pinturaColoridaCover from '../imgs/pinturacolorida.jpg';
+import artesVisualesCover from '../imgs/imagen artes visuales.png';
+import artesVisualesFondo from '../imgs/artes vis  fondo.jpg';
+import esculturaCover from '../imgs/imagen escultura.png';
+import esculturaFondo from '../imgs/escultura fondo.jpg';
+import musicaCover from '../imgs/imagen musica.jpg';
+import musicaFondo from '../imgs/fondo musica.png';
+import identidadCover from '../imgs/otra identidad.jpg';
+import pinturaCover from '../imgs/imagen pintura.jpg';
+import pinturaFondo from '../imgs/fondo pintura.jpg';
+import texturaArte from '../imgs/textura 2.png';
 import '../styles/HomePublic.css';
 import '../styles/GalleryPages.css';
 
 const imagenesEspecialidad = [
-  { patron: /m[uú]sica/i, imagen: musicaCover },
-  { patron: /escultura/i, imagen: esculturaCover },
-  { patron: /pintura/i, imagen: pinturaColoridaCover },
-  { patron: /artes? visuales/i, imagen: artesVisualesCover }
+  { patron: /m[uú]sica/i, imagen: musicaCover, fondo: musicaFondo },
+  { patron: /escultura/i, imagen: esculturaCover, fondo: esculturaFondo },
+  { patron: /pintura/i, imagen: pinturaCover, fondo: pinturaFondo },
+  { patron: /artes? visuales/i, imagen: artesVisualesCover, fondo: artesVisualesFondo }
 ];
 
-const imagenesEspecialidadRespaldo = [artesVisualesCover, pinturaMarCover, floresCover, esculturaCover];
+const especialidadesIniciales = [
+  { id_especialidad: 1, nombre: 'Música' },
+  { id_especialidad: 2, nombre: 'Artes Visuales' },
+  { id_especialidad: 3, nombre: 'Pintura' },
+  { id_especialidad: 4, nombre: 'Escultura' }
+];
 
-const obtenerImagenEspecialidad = (nombre, indice) => (
-  imagenesEspecialidad.find(({ patron }) => patron.test(nombre))?.imagen ||
+const imagenesEspecialidadRespaldo = imagenesEspecialidad;
+const etiquetaTipoObra = (obra) => (
+  obra.tipo_obra === 'Estudiantil'
+    ? obra.especialidad?.nombre || obra.estudiante?.especialidad?.nombre || 'Obra de estudiante'
+    : 'Obra institucional'
+);
+
+const obtenerRecursosEspecialidad = (nombre, indice) => (
+  imagenesEspecialidad.find(({ patron }) => patron.test(nombre)) ||
   imagenesEspecialidadRespaldo[indice % imagenesEspecialidadRespaldo.length]
 );
 
@@ -117,10 +133,14 @@ function CarruselDestacadas({ obras, onSeleccionarObra }) {
                 transform: `translate3d(${posicionX.toFixed(1)}px, ${posicionY.toFixed(1)}px, ${posicionZ.toFixed(1)}px) rotateZ(${rotacion.toFixed(2)}deg) scale(${escala.toFixed(3)})`
               }}
             >
-              <img src={obra.imagen_url} alt="" className="featured-artwork-image" />
+              {obra.media_tipo === 'video' && obra.media_url
+                ? <VideoVistaPrevia src={obra.media_url} className="featured-artwork-image" />
+                : obra.imagen_url
+                ? <img src={obra.imagen_url} alt="" className="featured-artwork-image" />
+                : <span className="featured-artwork-placeholder">Video</span>}
               <span className="featured-artwork-details">
                 <strong>{obra.titulo}</strong>
-                <span>{obra.estudiante?.especialidad?.nombre || 'Colección ESFAP MUA'}</span>
+                <span>{obra.especialidad?.nombre || obra.estudiante?.especialidad?.nombre || 'Colección ESFAP MUA'}</span>
               </span>
             </button>
           );
@@ -143,23 +163,25 @@ export default function Galeria() {
   const { idEspecialidad } = useParams();
   const ruta = pathname.split('/').filter(Boolean)[1] || 'inicio';
   const [obras, setObras] = useState([]);
-  const [especialidades, setEspecialidades] = useState([]);
+  const [especialidades, setEspecialidades] = useState(especialidadesIniciales);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState('');
   const [filtroAnio, setFiltroAnio] = useState('');
   const [filtroEspecialidad, setFiltroEspecialidad] = useState('');
-  const [filtroCategoria, setFiltroCategoria] = useState('');
+  const [filtroTipoObra, setFiltroTipoObra] = useState('');
   const [filtroTecnica, setFiltroTecnica] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [ordenObras, setOrdenObras] = useState('recientes');
+  const [vistaObras, setVistaObras] = useState('mosaico');
   const [obraAmpliada, setObraAmpliada] = useState(null);
   const [visorCompleto, setVisorCompleto] = useState(false);
 
   useEffect(() => {
     let activa = true;
-    Promise.all([getObrasPublicasApi(), getEspecialidadesApi()])
-      .then(([obrasResponse, especialidadesResponse]) => {
-        if (!activa) return;
-        setObras(obrasResponse.data);
-        setEspecialidades(especialidadesResponse.data);
+    getObrasPublicasApi()
+      .then(({ data }) => {
+        if (!Array.isArray(data)) throw new Error('La respuesta de obras no tiene el formato esperado.');
+        if (activa) setObras(data);
       })
       .catch((error) => {
         console.error('Error al cargar obras públicas:', error);
@@ -168,6 +190,16 @@ export default function Galeria() {
       .finally(() => {
         if (activa) setCargando(false);
       });
+
+    getEspecialidadesApi()
+      .then(({ data }) => {
+        if (!Array.isArray(data)) throw new Error('La respuesta de especialidades no tiene el formato esperado.');
+        if (activa && data.length) setEspecialidades(data);
+      })
+      .catch((error) => {
+        console.error('Error al cargar especialidades; se mantienen las iniciales:', error);
+      });
+
     return () => { activa = false; };
   }, []);
 
@@ -188,42 +220,75 @@ export default function Galeria() {
   const especialidadesDisponibles = useMemo(() => [...especialidades]
     .map((especialidad) => ({ ...especialidad, id: String(especialidad.id_especialidad) }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [especialidades]);
+  const tiposObraDisponibles = useMemo(() => [...new Set(
+    obras.map((obra) => obra.tipo_obra).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, 'es')), [obras]);
   const obrasFiltradas = obras.filter((obra) => (
     (!filtroAnio || String(obra.anio_creacion) === filtroAnio) &&
-    (!filtroEspecialidad || String(obra.estudiante?.id_especialidad) === filtroEspecialidad) &&
-    (!filtroCategoria || obra.categoria?.nombre_categoria === filtroCategoria) &&
+    (!filtroEspecialidad || String(obra.id_especialidad || obra.estudiante?.id_especialidad) === filtroEspecialidad) &&
+    (!filtroTipoObra || obra.tipo_obra === filtroTipoObra) &&
     (!filtroTecnica || (obra.técnica || '').toLocaleLowerCase('es').includes(filtroTecnica.toLocaleLowerCase('es')))
   ));
   const obrasDestacadas = obrasFiltradas.filter((obra) => obra.destacada);
-  const obrasDeEscuela = obrasFiltradas.filter((obra) => /institucional|escuela/i.test(obra.categoria?.nombre_categoria || ''));
-  const obrasHistoricas = obrasFiltradas.filter((obra) => /hist[oó]rica/i.test(obra.categoria?.nombre_categoria || ''));
+  const obrasInstitucionales = obrasFiltradas.filter((obra) => obra.tipo_obra === 'Institucional');
   const especialidadActual = especialidades.find((especialidad) => String(especialidad.id_especialidad) === idEspecialidad);
   const obrasDeVista = ruta === 'especialidad'
-    ? obrasFiltradas.filter((obra) => String(obra.estudiante?.id_especialidad) === idEspecialidad)
+    ? obrasFiltradas.filter((obra) => String(obra.id_especialidad || obra.estudiante?.id_especialidad) === idEspecialidad)
     : ruta === 'escuela'
-      ? obrasDeEscuela
-      : ruta === 'historicas'
-        ? obrasHistoricas
-        : obrasFiltradas;
+      ? obrasInstitucionales
+      : obrasFiltradas;
+  const obrasVisibles = useMemo(() => {
+    const consulta = busqueda.trim().toLocaleLowerCase('es');
+    const coincidencias = obrasDeVista.filter((obra) => {
+      if (!consulta) return true;
+      const texto = [
+        obra.titulo,
+        obra.título,
+        obra.descripción,
+        obra.descripcion,
+        obra.técnica,
+        obra.autor_nombre,
+        obra.estudiante?.nombres,
+        obra.estudiante?.apellidos,
+        obra.especialidad?.nombre,
+        obra.estudiante?.especialidad?.nombre,
+        obra.tipo_obra
+      ].filter(Boolean).join(' ').toLocaleLowerCase('es');
+      return texto.includes(consulta);
+    });
+
+    return coincidencias.sort((a, b) => {
+      if (ordenObras === 'titulo') {
+        return String(a.titulo || a.título || '').localeCompare(
+          String(b.titulo || b.título || ''), 'es', { sensitivity: 'base' }
+        );
+      }
+      if (ordenObras === 'antiguas') {
+        return Number(a.anio_creacion || 0) - Number(b.anio_creacion || 0);
+      }
+      return Number(b.anio_creacion || 0) - Number(a.anio_creacion || 0);
+    });
+  }, [busqueda, obrasDeVista, ordenObras]);
   const esPortadaGaleria = ruta === 'inicio';
   const datosVista = ruta === 'especialidad'
     ? {
       titulo: especialidadActual?.nombre || 'Especialidad',
       descripcion: especialidadActual?.descripcion || 'Obras creadas por estudiantes de esta especialidad.',
-      fondo: obtenerImagenEspecialidad(especialidadActual?.nombre || '', Number(idEspecialidad) || 0)
+    fondo: obtenerRecursosEspecialidad(especialidadActual?.nombre || '', Number(idEspecialidad) || 0).fondo
     }
     : ruta === 'escuela'
-      ? { titulo: 'Obras de la escuela', descripcion: 'Creaciones institucionales que representan la identidad de ESFAP MUA.', fondo: floresCover }
-      : ruta === 'historicas'
-        ? { titulo: 'Obras históricas', descripcion: 'Piezas que conservan la memoria artística de nuestra escuela.', fondo: pinturaMarCover }
-        : { titulo: 'Todas las obras', descripcion: 'Explora las obras publicadas por nuestra comunidad artística.', fondo: pinturaColoridaCover };
+      ? { titulo: 'Obras institucionales', descripcion: 'Creaciones que representan la identidad de ESFAP MUA.', fondo: artesVisualesFondo }
+      : { titulo: 'Todas las obras', descripcion: 'Explora las obras publicadas por nuestra comunidad artística.', fondo: identidadCover };
   const renderObras = (obrasDeSeccion, seccionId) => (
-    <div className="home-obras-grid gallery-masonry" key={seccionId}>
+    <div className={`home-obras-grid gallery-masonry${vistaObras === 'lista' ? ' is-list' : ''}`} key={`${seccionId}-${vistaObras}`}>
       {obrasDeSeccion.map((obra, index) => (
         <article
           key={obra.id_obra}
           className="home-obra-card gallery-artwork-card"
-          style={{ '--card-index': index % 12 }}
+          style={{
+            '--card-index': index % 12,
+            '--card-texture': `url("${texturaArte}")`
+          }}
         >
           <div className="home-obra-img-box">
             <button
@@ -235,16 +300,34 @@ export default function Galeria() {
                 setVisorCompleto(false);
               }}
             >
-              <img src={obra.imagen_url} alt={obra.titulo} className="home-obra-image" loading="lazy" />
+              {obra.media_tipo === 'video' && obra.media_url
+                ? <VideoVistaPrevia src={obra.media_url} className="home-obra-image" />
+                : obra.imagen_url
+                ? <img src={obra.imagen_url} alt={obra.titulo || obra.título || 'Obra de la galería'} className="home-obra-image" loading="lazy" />
+                : <span className="gallery-no-cover">Video disponible al abrir la obra</span>}
               {obra.media_tipo === 'audio' && <span className="gallery-media-badge">Audio disponible</span>}
               {obra.media_tipo === 'video' && <span className="gallery-media-badge">Video disponible</span>}
               <span className="gallery-artwork-open">Ver obra <span aria-hidden="true">↗</span></span>
             </button>
           </div>
           <div className="home-obra-detalles">
-            <h2 className="gallery-card-title">{obra.titulo}</h2>
-            <p className="gallery-card-specialty">{obra.estudiante?.especialidad?.nombre || 'Colección ESFAP MUA'}</p>
-          </div>
+              <div className="gallery-card-primary">
+                <p className="gallery-card-kicker">{etiquetaTipoObra(obra)}</p>
+                <h2 className="gallery-card-title">{obra.titulo || obra.título || 'Obra sin título'}</h2>
+              </div>
+              {vistaObras === 'lista' && (
+                <div className="gallery-card-secondary">
+                  <p className="gallery-card-description-list">
+                    {obra.descripcion || obra.descripción || 'Una obra de nuestra comunidad artística.'}
+                  </p>
+                  <div className="gallery-card-meta">
+                    <span>{obra.autor_nombre || [obra.estudiante?.nombres, obra.estudiante?.apellidos].filter(Boolean).join(' ') || 'Autor institucional'}</span>
+                    <span>{obra.anio_creacion || 'Año no registrado'}</span>
+                  </div>
+                </div>
+              )}
+              {vistaObras !== 'lista' && <span className="gallery-card-year">{obra.anio_creacion || 'Año no registrado'}</span>}
+            </div>
         </article>
       ))}
     </div>
@@ -253,8 +336,10 @@ export default function Galeria() {
   const limpiarFiltros = () => {
     setFiltroAnio('');
     setFiltroEspecialidad('');
-    setFiltroCategoria('');
+    setFiltroTipoObra('');
     setFiltroTecnica('');
+    setBusqueda('');
+    setOrdenObras('recientes');
   };
 
   return (
@@ -263,18 +348,9 @@ export default function Galeria() {
       <main className="home-main-content gallery-page">
         {esPortadaGaleria ? (
           <>
-            <section className="gallery-home-hero" style={{ '--section-cover': `url("${inicioCover}")` }}>
-              <p className="home-welcome-eyebrow">ESFAP MUA · CAJAMARCA</p>
-              <h1>Una colección viva<br /><em>de nuestra tierra.</em></h1>
-              <p>Recorre las obras y las voces de quienes crean desde Cajamarca.</p>
-              <a href="#obras-destacadas" className="gallery-hero-link">Descubrir la colección <span aria-hidden="true">↓</span></a>
-            </section>
-
-            <section className="gallery-home-section" id="obras-destacadas">
+            <section className="gallery-home-featured" id="obras-destacadas" style={{ '--featured-cover': `url("${texturaArte}")` }}>
               <header className="gallery-section-heading">
-                <p className="home-welcome-eyebrow">Selección de la comunidad</p>
                 <h2>Obras destacadas</h2>
-                <p>Las obras con las mejores calificaciones docentes.</p>
               </header>
               {cargando ? (
                 <div className="gallery-message">Preparando la exposición...</div>
@@ -297,7 +373,11 @@ export default function Galeria() {
                 </>
               ) : (
                 <>
-                  <div className="gallery-message">Todavía no hay obras con calificación docente para destacar.</div>
+                  <div className="gallery-message">
+                    {obras.length
+                      ? 'Todavía no hay obras con calificación docente para destacar.'
+                      : 'No hay obras por mostrar todavía.'}
+                  </div>
                   <div className="featured-all-works">
                     <Link to="/galeria/todas" className="gallery-hero-link">
                       Mostrar todas las obras <span aria-hidden="true">↗</span>
@@ -307,50 +387,46 @@ export default function Galeria() {
               )}
             </section>
 
-            <section className="gallery-home-section specialty-directory" style={{ '--section-cover': `url("${artesVisualesCover}")` }}>
+            <section className="gallery-home-section specialty-directory" style={{ '--section-cover': `url("${artesVisualesFondo}")` }}>
               <header className="gallery-section-heading">
                 <p className="home-welcome-eyebrow">Explora por disciplina</p>
                 <h2>El arte tiene muchas voces</h2>
                 <p>Elige una especialidad y descubre sus obras.</p>
               </header>
-              {cargando ? (
-                <div className="gallery-message">Cargando especialidades...</div>
-              ) : (
-                <div className="specialty-card-grid">
-                  {especialidadesDisponibles.map((especialidad, index) => (
+              <div className="specialty-card-grid">
+                {especialidadesDisponibles.map((especialidad, index) => {
+                  const recursos = obtenerRecursosEspecialidad(especialidad.nombre, index);
+                  return (
                     <Link
                       className="specialty-card"
                       key={especialidad.id}
                       to={`/galeria/especialidad/${especialidad.id}`}
-                      style={{ '--specialty-cover': `url("${obtenerImagenEspecialidad(especialidad.nombre, index)}")` }}
                     >
                       <span className="specialty-card-number">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="specialty-card-image-frame">
+                        <img src={recursos.imagen} alt="" loading="lazy" />
+                      </span>
                       <span className="specialty-card-name">{especialidad.nombre}</span>
                       <span className="specialty-card-action">Explorar <span aria-hidden="true">↗</span></span>
                     </Link>
-                  ))}
-                </div>
-              )}
+                  );
+                })}
+              </div>
             </section>
 
-            <section className="gallery-home-section collection-directory" style={{ '--section-cover': `url("${pinturaMarCover}")` }}>
+            <section className="gallery-home-section collection-directory" style={{ '--section-cover': `url("${pinturaFondo}")` }}>
               <header className="gallery-section-heading">
                 <p className="home-welcome-eyebrow">Otras colecciones</p>
-                <h2>Arte, escuela y memoria</h2>
+                <h2>Arte y comunidad</h2>
               </header>
               <div className="collection-link-grid">
-                <Link className="collection-link-card" to="/galeria/escuela" style={{ '--collection-cover': `url("${floresCover}")` }}>
+                <Link className="collection-link-card" to="/galeria/escuela" style={{ '--collection-cover': `url("${artesVisualesFondo}")` }}>
                   <span>01 · ESFAP MUA</span>
-                  <strong>Obras de la escuela</strong>
+                  <strong>Obras institucionales</strong>
                   <span>Explorar colección ↗</span>
                 </Link>
-                <Link className="collection-link-card" to="/galeria/historicas" style={{ '--collection-cover': `url("${pinturaMarCover}")` }}>
-                  <span>02 · PATRIMONIO</span>
-                  <strong>Obras históricas</strong>
-                  <span>Explorar colección ↗</span>
-                </Link>
-                <Link className="collection-link-card" to="/galeria/todas" style={{ '--collection-cover': `url("${pinturaColoridaCover}")` }}>
-                  <span>03 · ARCHIVO</span>
+                <Link className="collection-link-card" to="/galeria/todas" style={{ '--collection-cover': `url("${identidadCover}")` }}>
+                  <span>02 · ARCHIVO</span>
                   <strong>Todas las obras</strong>
                   <span>Ver colección completa ↗</span>
                 </Link>
@@ -370,34 +446,85 @@ export default function Galeria() {
               <div className="gallery-message">No encontramos esa especialidad.</div>
             ) : (
               <>
-                <section className="gallery-filter-panel" aria-label="Filtros de obras">
+                <nav className="gallery-collection-nav" aria-label="Explorar otras colecciones">
+                  <Link className={ruta === 'todas' ? 'is-active' : ''} to="/galeria/todas">Todas las obras</Link>
+                  <Link className={ruta === 'escuela' ? 'is-active' : ''} to="/galeria/escuela">Institucionales</Link>
+                  {especialidadesDisponibles.map((especialidad) => (
+                    <Link
+                      className={ruta === 'especialidad' && idEspecialidad === especialidad.id ? 'is-active' : ''}
+                      key={especialidad.id}
+                      to={`/galeria/especialidad/${especialidad.id}`}
+                    >
+                      {especialidad.nombre}
+                    </Link>
+                  ))}
+                </nav>
+                <section className="gallery-filter-panel gallery-filter-panel-enhanced" aria-label="Filtros de obras">
                   <div className="gallery-filter-heading">
                     <span className="gallery-filter-icon" aria-hidden="true">⌕</span>
                     <span>Afina tu recorrido</span>
                   </div>
+                  <label className="home-filtro-label">Buscar
+                    <input className="home-filtro-select" type="search" placeholder="Título, autor o especialidad" value={busqueda} onChange={(event) => setBusqueda(event.target.value)} />
+                  </label>
                   <label className="home-filtro-label">Año
                     <select className="home-filtro-select" value={filtroAnio} onChange={(event) => setFiltroAnio(event.target.value)}>
                       <option value="">Todos los años</option>
                       {aniosDisponibles.map((anio) => <option key={anio} value={anio}>{anio}</option>)}
                     </select>
                   </label>
+                  <label className="home-filtro-label">Tipo de obra
+                    <select className="home-filtro-select" value={filtroTipoObra} onChange={(event) => setFiltroTipoObra(event.target.value)}>
+                      <option value="">Todos los tipos</option>
+                      {tiposObraDisponibles.map((tipo) => (
+                        <option key={tipo} value={tipo}>{tipo === 'Estudiantil' ? 'Estudiantil' : 'Institucional'}</option>
+                      ))}
+                    </select>
+                  </label>
                   <label className="home-filtro-label">Técnica
                     <input className="home-filtro-select" type="search" placeholder="Buscar técnica" value={filtroTecnica} onChange={(event) => setFiltroTecnica(event.target.value)} />
                   </label>
+                  <label className="home-filtro-label">Ordenar
+                    <select className="home-filtro-select" value={ordenObras} onChange={(event) => setOrdenObras(event.target.value)}>
+                      <option value="recientes">Año: más reciente</option>
+                      <option value="antiguas">Año: más antiguo</option>
+                      <option value="titulo">Título: A–Z</option>
+                    </select>
+                  </label>
                   <button className="gallery-clear-button" type="button" onClick={limpiarFiltros}>Limpiar filtros</button>
                 </section>
+                {!cargando && !errorCarga && (
+                  <div className="gallery-results-toolbar">
+                    <p aria-live="polite">
+                      <strong>{obrasVisibles.length}</strong> {obrasVisibles.length === 1 ? 'obra' : 'obras'}
+                      <span> en esta colección</span>
+                    </p>
+                    <div className="gallery-view-toggle" role="group" aria-label="Diseño de las obras">
+                      <button type="button" className={vistaObras === 'mosaico' ? 'is-active' : ''} aria-pressed={vistaObras === 'mosaico'} onClick={() => setVistaObras('mosaico')}>
+                        <span aria-hidden="true">▦</span> Mosaico
+                      </button>
+                      <button type="button" className={vistaObras === 'lista' ? 'is-active' : ''} aria-pressed={vistaObras === 'lista'} onClick={() => setVistaObras('lista')}>
+                        <span aria-hidden="true">☷</span> Lista
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <section className="gallery-home-section gallery-collection-results">
                   {cargando ? (
                     <div className="gallery-message">Preparando la exposición...</div>
                   ) : errorCarga ? (
                     <div className="gallery-message gallery-error" role="alert">{errorCarga}</div>
-                  ) : obrasDeVista.length ? (
-                    renderObras(obrasDeVista, ruta)
+                  ) : obrasVisibles.length ? (
+                    renderObras(obrasVisibles, ruta)
                   ) : (
                     <div className="gallery-message">
-                      {ruta === 'especialidad'
+                      {busqueda || filtroAnio || filtroTipoObra || filtroTecnica
+                        ? 'No encontramos obras con esos filtros. Prueba otra búsqueda o limpia los filtros.'
+                        : ruta === 'especialidad'
                         ? 'Todavía no hay obras publicadas en esta especialidad.'
-                        : 'Todavía no hay obras publicadas en esta colección.'}
+                        : ruta === 'escuela'
+                          ? 'No hay obras institucionales por mostrar todavía.'
+                          : 'No hay obras por mostrar todavía.'}
                     </div>
                   )}
                 </section>
@@ -417,28 +544,36 @@ export default function Galeria() {
         >
           <button className="home-lightbox-close" type="button" aria-label="Cerrar imagen ampliada" onClick={() => setObraAmpliada(null)}>×</button>
           <div className="gallery-lightbox-content" onClick={(event) => event.stopPropagation()}>
-            <button
-              type="button"
-              className="gallery-detail-image-button"
-              aria-label={`Ver ${obraAmpliada.titulo} a pantalla completa`}
-              onClick={() => setVisorCompleto(true)}
-            >
-              <img src={obraAmpliada.imagen_url} alt={obraAmpliada.titulo} className="home-lightbox-image" />
-              <span>Ampliar imagen ↗</span>
-            </button>
+            {obraAmpliada.media_tipo === 'video' && obraAmpliada.media_url
+              ? <div className="gallery-lightbox-media">
+                <VideoReproductor className="gallery-media-player" poster={obraAmpliada.imagen_url} src={obraAmpliada.media_url} />
+              </div>
+              : obraAmpliada.imagen_url
+              ? <button
+                type="button"
+                className="gallery-detail-image-button"
+                aria-label={`Ver ${obraAmpliada.titulo} a pantalla completa`}
+                onClick={() => setVisorCompleto(true)}
+              >
+                <img src={obraAmpliada.imagen_url} alt={obraAmpliada.titulo} className="home-lightbox-image" />
+                <span>Ampliar imagen ↗</span>
+              </button>
+              : <div className="gallery-no-cover gallery-detail-no-cover">Video disponible en el reproductor</div>}
             <div className="gallery-lightbox-details">
-              <p className="gallery-lightbox-category">{obraAmpliada.categoria?.nombre_categoria || 'Obra artística'}</p>
+              <p className="gallery-lightbox-category">{etiquetaTipoObra(obraAmpliada)}</p>
               <h2 className="home-lightbox-title">{obraAmpliada.titulo}</h2>
               <p className="gallery-lightbox-description">{obraAmpliada.descripción || obraAmpliada.descripcion || 'Sin descripción disponible.'}</p>
               <dl>
-                <div><dt>Autor</dt><dd>{obraAmpliada.estudiante ? `${obraAmpliada.estudiante.nombres} ${obraAmpliada.estudiante.apellidos}` : 'Autor anónimo'}</dd></div>
-                <div><dt>Especialidad</dt><dd>{obraAmpliada.estudiante?.especialidad?.nombre || 'Comunidad artística'}</dd></div>
+                <div><dt>Autor</dt><dd>{obraAmpliada.autor_nombre || (obraAmpliada.estudiante ? `${obraAmpliada.estudiante.nombres} ${obraAmpliada.estudiante.apellidos}` : 'Autor anónimo')}</dd></div>
+                <div><dt>Especialidad</dt><dd>{obraAmpliada.especialidad?.nombre || obraAmpliada.estudiante?.especialidad?.nombre || 'Comunidad artística'}</dd></div>
                 {obraAmpliada.técnica && <div><dt>{obraAmpliada.media_tipo === 'audio' || obraAmpliada.media_tipo === 'video' ? 'Género o formato' : 'Técnica'}</dt><dd>{obraAmpliada.técnica}</dd></div>}
                 {obraAmpliada.dimensiones && <div><dt>Dimensiones</dt><dd>{obraAmpliada.dimensiones}</dd></div>}
                 <div><dt>Año</dt><dd>{obraAmpliada.anio_creacion || 'No especificado'}</dd></div>
-                {Object.entries(obraAmpliada.detalles_especialidad || {}).filter(([, valor]) => valor).map(([clave, valor]) => (
+                {Object.entries(obraAmpliada.detalles_especialidad || {}).filter(([clave, valor]) => (
+                  clave.toLocaleLowerCase('es') !== 'materiales' && valor
+                )).map(([clave, valor]) => (
                   <div key={clave}><dt>{({
-                    materiales: 'Materiales',
+                    ubicacion: 'Ubicación',
                     soporte: 'Soporte',
                     instrumento: 'Instrumento o voz',
                     genero_musical: 'Género o formato musical',
@@ -451,11 +586,6 @@ export default function Galeria() {
                 <audio className="gallery-media-player" controls preload="metadata" src={obraAmpliada.media_url}>
                   Tu navegador no puede reproducir este audio.
                 </audio>
-              )}
-              {obraAmpliada.media_url && obraAmpliada.media_tipo === 'video' && (
-                <video className="gallery-media-player" controls preload="metadata" poster={obraAmpliada.imagen_url} src={obraAmpliada.media_url}>
-                  Tu navegador no puede reproducir este video.
-                </video>
               )}
             </div>
           </div>
