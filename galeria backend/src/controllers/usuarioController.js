@@ -22,7 +22,7 @@ const permisosDisponibles = [
 ];
 const normalizarCorreo = (correo) => String(correo || '').trim().toLowerCase();
 const tienePermiso = (usuario, permiso) => (
-  esAdministradorGeneral(usuario) ||
+  usuario?.rol?.nombre_rol?.toLocaleLowerCase('es').includes('admin') ||
   (Array.isArray(usuario?.permisos) && usuario.permisos.includes(permiso))
 );
 const vistaUsuario = (usuario) => {
@@ -312,6 +312,71 @@ export const crearAdministrador = async (req, res) => {
   }
 };
 
+export const actualizarPerfil = async (req, res) => {
+  try {
+    const nombres = String(req.body.nombres || '').trim();
+    const apellidos = String(req.body.apellidos || '').trim();
+    const correo_electronico = normalizarCorreo(req.body.correo_electronico);
+    const telefono = String(req.body.telefono || '').trim();
+    const contrasenaActual = String(req.body.contrasena_actual || '');
+    const nuevaContrasena = String(req.body.nueva_contrasena || '');
+
+    if (!nombres || !apellidos || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo_electronico)) {
+      return res.status(400).json({ mensaje: 'Ingresa nombres, apellidos y un correo electrónico válido.' });
+    }
+    if (nombres.length > 100 || apellidos.length > 100 || correo_electronico.length > 150) {
+      return res.status(400).json({ mensaje: 'Revisa la longitud de los nombres, apellidos o correo electrónico.' });
+    }
+    if (telefono.length > 20) {
+      return res.status(400).json({ mensaje: 'Revisa la longitud del teléfono.' });
+    }
+    if (nuevaContrasena && nuevaContrasena.length < 12) {
+      return res.status(400).json({ mensaje: 'La nueva contraseña debe tener al menos 12 caracteres.' });
+    }
+    if (!contrasenaActual) {
+      return res.status(400).json({ mensaje: 'Confirma los cambios con tu contraseña actual.' });
+    }
+
+    const usuario = await Usuario.findByPk(req.usuario.id_usuario, {
+      include: [
+        { model: Rol, as: 'rol', attributes: ['id_rol', 'nombre_rol'] },
+        { model: Especialidad, as: 'especialidad', attributes: ['id_especialidad', 'nombre'] }
+      ]
+    });
+    if (!usuario) {
+      return res.status(404).json({ mensaje: 'No se encontró tu cuenta.' });
+    }
+    if (!await bcrypt.compare(contrasenaActual, usuario.contraseña)) {
+      return res.status(401).json({ mensaje: 'La contraseña actual es incorrecta.' });
+    }
+
+    const correoEnUso = await Usuario.findOne({ where: { correo_electronico } });
+    if (correoEnUso && Number(correoEnUso.id_usuario) !== Number(usuario.id_usuario)) {
+      return res.status(409).json({ mensaje: 'El correo electrónico ya está registrado.' });
+    }
+
+    usuario.nombres = nombres;
+    usuario.apellidos = apellidos;
+    usuario.correo_electronico = correo_electronico;
+    usuario.telefono = telefono || null;
+    if (nuevaContrasena) {
+      usuario.contraseña = await bcrypt.hash(nuevaContrasena, 10);
+    }
+    await usuario.save();
+
+    return res.json({
+      mensaje: 'Tu perfil se actualizó correctamente.',
+      usuario: vistaUsuario(usuario)
+    });
+  } catch (error) {
+    console.error('Error al actualizar el perfil del usuario:', error);
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({ mensaje: 'El correo electrónico ya está registrado.' });
+    }
+    return res.status(500).json({ mensaje: 'No se pudo actualizar el perfil.' });
+  }
+};
+
 export const crearAyudante = async (req, res) => {
   try {
     const nombres = String(req.body.nombres || '').trim();
@@ -410,5 +475,29 @@ export const cambiarEstadoUsuario = async (req, res) => {
   } catch (error) {
     console.error('Error al actualizar el estado de la cuenta:', error);
     return res.status(500).json({ mensaje: 'No se pudo actualizar el estado de la cuenta.' });
+  }
+};
+
+export const eliminarUsuarioInactivo = async (req, res) => {
+  try {
+    const usuario = await Usuario.findByPk(req.params.id, {
+      include: [{ model: Rol, as: 'rol', attributes: ['id_rol', 'nombre_rol'] }]
+    });
+    if (!usuario) return res.status(404).json({ mensaje: 'Usuario no encontrado.' });
+    if (usuario.estado !== 'Inactivo') {
+      return res.status(409).json({ mensaje: 'Solo se pueden eliminar usuarios que aún no han sido activados.' });
+    }
+    if (usuario.id_usuario === req.usuario.id_usuario ||
+        usuario.rol?.nombre_rol?.toLocaleLowerCase('es').includes('admin')) {
+      return res.status(403).json({ mensaje: 'No se puede eliminar esta cuenta desde esta opción.' });
+    }
+    await usuario.destroy();
+    return res.json({ mensaje: 'Usuario inactivo eliminado.' });
+  } catch (error) {
+    console.error('Error al eliminar usuario inactivo:', error);
+    if (error.name === 'SequelizeForeignKeyConstraintError') {
+      return res.status(409).json({ mensaje: 'No se puede eliminar este usuario porque tiene registros asociados.' });
+    }
+    return res.status(500).json({ mensaje: 'No se pudo eliminar el usuario.' });
   }
 };

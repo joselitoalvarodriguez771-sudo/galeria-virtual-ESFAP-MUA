@@ -17,6 +17,7 @@ export default (sequelize, DataTypes) => {
     id_creador: { type: DataTypes.INTEGER, allowNull: false },
     titulo_exposicion: { type: DataTypes.STRING(150), allowNull: false },
     descripción: { type: DataTypes.TEXT },
+    pregunta_guia: { type: DataTypes.STRING(300), allowNull: true },
     fecha_inicio: { type: DataTypes.DATEONLY, allowNull: false },
     fecha_fin: { type: DataTypes.DATEONLY, allowNull: false },
     banner_url: { type: DataTypes.STRING(255) }

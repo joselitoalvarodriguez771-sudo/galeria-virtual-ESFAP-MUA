@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { autenticar, exigirPermiso } from '../middlewares/autenticacion.js';
 import { upload } from '../middlewares/upload.js';
 import {
-  obtenerCategorias,
   obtenerObrasPublicas,
   obtenerObras,
   crearObra,
@@ -17,7 +16,6 @@ import {
 const router = Router();
 
 router.get('/publicas', obtenerObrasPublicas);
-router.get('/categorias', obtenerCategorias);
 router.get('/', autenticar, obtenerObras);
 router.post('/', autenticar, upload.fields([{ name: 'archivo', maxCount: 1 }, { name: 'portada', maxCount: 1 }]), crearObra);
 router.put('/:id/reenviar', autenticar, upload.fields([{ name: 'archivo', maxCount: 1 }, { name: 'portada', maxCount: 1 }]), reenviarObra);

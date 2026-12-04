@@ -23,6 +23,10 @@ module.exports = {
         type: Sequelize.INTEGER, 
         defaultValue: 1 
       },
+      descripcion_exposicion: {
+        type: Sequelize.TEXT,
+        allowNull: true
+      },
       createdAt: { 
         allowNull: false, 
         type: Sequelize.DATE, 

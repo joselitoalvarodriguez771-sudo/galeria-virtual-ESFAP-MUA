@@ -16,12 +16,17 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE'
       },
-      id_categoria: {
+      id_especialidad: {
         type: Sequelize.INTEGER,
-        allowNull: false,
-        references: { model: 'categorias_obra', key: 'id_categoria' },
+        allowNull: true,
+        references: { model: 'especialidades', key: 'id_especialidad' },
         onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT'
+        onDelete: 'SET NULL'
+      },
+      tipo_obra: {
+        type: Sequelize.ENUM('Estudiantil', 'Institucional'),
+        allowNull: false,
+        defaultValue: 'Estudiantil'
       },
       título: { 
         type: Sequelize.STRING(150), 
@@ -41,7 +46,20 @@ module.exports = {
       },
       imagen_url: { 
         type: Sequelize.STRING(255), 
-        allowNull: false 
+        allowNull: true
+      },
+      media_url: {
+        type: Sequelize.STRING(255),
+        allowNull: true
+      },
+      media_tipo: {
+        type: Sequelize.ENUM('imagen', 'audio', 'video'),
+        allowNull: false,
+        defaultValue: 'imagen'
+      },
+      detalles_especialidad: {
+        type: Sequelize.JSON,
+        allowNull: true
       },
       estado_publicacion: {
         type: Sequelize.ENUM('Pendiente', 'Publicado', 'Rechazado'),

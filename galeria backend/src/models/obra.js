@@ -4,7 +4,7 @@ export default (sequelize, DataTypes) => {
   class Obra extends Model {
     static associate(models) {
       Obra.belongsTo(models.Usuario, { foreignKey: 'id_estudiante', as: 'estudiante' });
-      Obra.belongsTo(models.CategoriaObra, { foreignKey: 'id_categoria', as: 'categoria' });
+      Obra.belongsTo(models.Especialidad, { foreignKey: 'id_especialidad', as: 'especialidad' });
       Obra.hasMany(models.RevisionDocente, { foreignKey: 'id_obra', as: 'revisiones' });
       Obra.belongsToMany(models.Exposicion, { 
         through: models.ExposicionObra, 
@@ -17,13 +17,19 @@ export default (sequelize, DataTypes) => {
   Obra.init({
     id_obra: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     id_estudiante: { type: DataTypes.INTEGER, allowNull: false },
-    id_categoria: { type: DataTypes.INTEGER, allowNull: false },
+    id_especialidad: { type: DataTypes.INTEGER, allowNull: true },
+    tipo_obra: {
+      type: DataTypes.ENUM('Estudiantil', 'Institucional'),
+      allowNull: false,
+      defaultValue: 'Estudiantil'
+    },
+    autor_nombre: { type: DataTypes.STRING(200), allowNull: true },
     título: { type: DataTypes.STRING(150), allowNull: false },
     descripción: { type: DataTypes.TEXT },
     técnica: { type: DataTypes.STRING(100) },
     dimensiones: { type: DataTypes.STRING(50) },
     anio_creacion: { type: DataTypes.INTEGER },
-    imagen_url: { type: DataTypes.STRING(255), allowNull: false },
+    imagen_url: { type: DataTypes.STRING(255), allowNull: true },
     media_url: { type: DataTypes.STRING(255), allowNull: true },
     media_tipo: {
       type: DataTypes.ENUM('imagen', 'audio', 'video'),

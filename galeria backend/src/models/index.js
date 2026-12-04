@@ -1,16 +1,19 @@
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { Sequelize, DataTypes } from 'sequelize';
+import { DataTypes, Sequelize } from 'sequelize';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Cargar la configuración desde config/config.json
-const configPath = path.resolve(__dirname, '../config/config.json');
-const configJson = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
 const env = process.env.NODE_ENV || 'development';
-const config = configJson[env];
+const require = createRequire(import.meta.url);
+const config = require('../config/config.cjs')[env];
+
+if (!config) {
+  throw new Error(`No existe configuración de base de datos para NODE_ENV=${env}.`);
+}
 
 const db = {};
 const sequelize = new Sequelize(config.database, config.username, config.password, config);

@@ -9,11 +9,13 @@ import {
   reenviarCodigoVerificacion,
   completarRegistro,
   crearAdministrador,
+  actualizarPerfil,
   crearAyudante,
   enviarCodigoRecuperacion,
   verificarCodigoRecuperacion,
   actualizarContrasenaRecuperacion,
-  obtenerRolesRegistro
+  obtenerRolesRegistro,
+  eliminarUsuarioInactivo
 } from '../controllers/usuarioController.js';
 import { autenticar, exigirAdministradorGeneral, exigirPermiso } from '../middlewares/autenticacion.js';
 
@@ -43,10 +45,12 @@ router.post('/actualizar-password-recuperacion', actualizarContrasenaRecuperacio
 // Rutas estáticas siempre primero para evitar conflictos de parámetros
 router.get('/inactivos', autenticar, exigirPermiso('usuarios.consultar', 'usuarios.activar'), obtenerUsuariosInactivos);
 router.get('/', autenticar, exigirPermiso('usuarios.consultar', 'usuarios.activar'), obtenerUsuarios);
+router.put('/perfil', autenticar, exigirAdministradorGeneral, actualizarPerfil);
 router.post('/administradores', autenticar, exigirAdministradorGeneral, crearAdministrador);
 router.post('/ayudantes', autenticar, exigirPermiso('usuarios.crear_ayudantes'), crearAyudante);
 
 // Rutas dinámicas con parámetros al final
 router.put('/:id/estado', autenticar, exigirPermiso('usuarios.activar'), cambiarEstadoUsuario);
+router.delete('/:id', autenticar, exigirPermiso('usuarios.activar'), eliminarUsuarioInactivo);
 
 export default router;

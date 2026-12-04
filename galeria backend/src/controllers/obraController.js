@@ -1,20 +1,16 @@
 import 'dotenv/config';
 import { v2 as cloudinary } from 'cloudinary';
 import models from '../models/index.js';
-import { esAdministradorGeneral } from '../middlewares/autenticacion.js';
 
-const { Obra, CategoriaObra, Usuario, Especialidad, Rol, RevisionDocente } = models;
+const { Obra, Usuario, Especialidad, Rol, RevisionDocente } = models;
 const camposObra = [
-  'id_obra', 'id_estudiante', 'id_categoria', 'título', 'descripción', 'técnica',
+  'id_obra', 'id_estudiante', 'tipo_obra', 'id_especialidad', 'autor_nombre', 'título', 'descripción', 'técnica',
   'dimensiones', 'anio_creacion', 'imagen_url', 'media_url', 'media_tipo',
   'detalles_especialidad', 'estado_publicacion', 'fecha_subida'
 ];
 const titulo = (obra) => obra.getDataValue('título');
 const esAdmin = (usuario) => usuario.rol?.nombre_rol?.toLocaleLowerCase('es').includes('admin');
-const adminTienePermiso = (usuario, permiso) => (
-  esAdmin(usuario) &&
-  (esAdministradorGeneral(usuario) || usuario.permisos?.includes(permiso))
-);
+const especialidadDeObra = (obra) => obra.especialidad || obra.estudiante?.especialidad;
 const esDocente = (usuario) => /docente|profesor/i.test(usuario.rol?.nombre_rol || '');
 const esEstudiante = (usuario) => /estudiante|alumno/i.test(usuario.rol?.nombre_rol || '');
 const obtenerAnioCreacion = (valor) => valor ? Number(valor) : null;
@@ -72,7 +68,7 @@ const obtenerDetallesEspecialidad = (body) => {
     if (!detalles || typeof detalles !== 'object' || Array.isArray(detalles)) {
       throw new Error('Los detalles deben ser un objeto.');
     }
-    return detalles;
+    return Object.fromEntries(Object.entries(detalles).filter(([clave]) => clave.toLocaleLowerCase('es') !== 'materiales'));
   } catch {
     throw new Error('Los datos específicos de la especialidad no tienen un formato válido.');
   }
@@ -89,6 +85,7 @@ const validarDatosEspecialidad = ({ especialidad, body, detalles, medio, portada
     clave,
     String(valor || '').trim()
   ]));
+  const requiereUbicacion = /pintura|escultura|artes? visuales/.test(nombre);
 
   if (!descripcion) return { error: 'Completa la descripción de la obra.' };
   if (anio === null || !anioCreacionValido(anio)) {
@@ -105,8 +102,9 @@ const validarDatosEspecialidad = ({ especialidad, body, detalles, medio, portada
     if (portada && !portada.mimetype.startsWith('image/')) {
       return { error: 'La portada musical debe ser una imagen.' };
     }
-    if (!portada && !obraActual?.imagen_url) {
-      return { error: 'Selecciona una portada para el audio o video.' };
+    const tipoMedio = medio ? tipoDeArchivo(medio) : obraActual?.media_tipo;
+    if (tipoMedio === 'audio' && !portada && !obraActual?.imagen_url) {
+      return { error: 'Selecciona una portada para el audio.' };
     }
     if (!medio && !obraActual?.media_url) {
       return { error: 'Selecciona el audio o video de la obra.' };
@@ -131,7 +129,9 @@ const validarDatosEspecialidad = ({ especialidad, body, detalles, medio, portada
     return { error: 'La portada debe ser una imagen.' };
   }
   if (!tecnica) return { error: 'Completa la técnica utilizada en la obra.' };
-  if (!valores.materiales) return { error: 'Completa los materiales utilizados en la obra.' };
+  if (requiereUbicacion && !valores.ubicacion) {
+    return { error: 'Indica dónde se encuentra la obra.' };
+  }
   if (/pintura|escultura/.test(nombre) && !dimensiones) {
     return { error: 'Las obras de Pintura y Escultura requieren sus dimensiones.' };
   }
@@ -151,30 +151,15 @@ const validarDatosEspecialidad = ({ especialidad, body, detalles, medio, portada
   };
 };
 
-export const obtenerCategorias = async (_req, res) => {
-  try {
-    for (const nombre_categoria of ['Obras de estudiantes', 'Institucional', 'Histórica', 'Grupal']) {
-      await CategoriaObra.findOrCreate({ where: { nombre_categoria }, defaults: { descripcion: null, id_creador: null } });
-    }
-    return res.json(await CategoriaObra.findAll({
-      attributes: ['id_categoria', 'nombre_categoria', 'descripcion'],
-      order: [['nombre_categoria', 'ASC']]
-    }));
-  } catch (error) {
-    console.error('Error al obtener categorías de obras:', error);
-    return res.status(500).json({ mensaje: 'No se pudieron cargar las categorías de obras.' });
-  }
-};
-
 const incluirObra = [
+  { model: Especialidad, as: 'especialidad', attributes: ['id_especialidad', 'nombre'] },
   { model: Usuario, as: 'estudiante', attributes: ['id_usuario', 'nombres', 'apellidos', 'id_especialidad'], include: [{ model: Especialidad, as: 'especialidad', attributes: ['id_especialidad', 'nombre'] }] },
-  { model: CategoriaObra, as: 'categoria', attributes: ['id_categoria', 'nombre_categoria'] },
-  { model: RevisionDocente, as: 'revisiones', attributes: ['id_revision', 'estado_evaluacion', 'observaciones', 'calificacion', 'fecha_revision'], include: [{ model: Usuario, as: 'docente', attributes: ['id_usuario', 'nombres', 'apellidos'] }] }
+  { model: RevisionDocente, as: 'revisiones', attributes: ['id_revision', 'id_docente', 'estado_evaluacion', 'observaciones', 'calificacion', 'fecha_revision'], include: [{ model: Usuario, as: 'docente', attributes: ['id_usuario', 'nombres', 'apellidos'] }] }
 ];
 
 const incluirObraPublica = [
+  { model: Especialidad, as: 'especialidad', attributes: ['id_especialidad', 'nombre'] },
   { model: Usuario, as: 'estudiante', attributes: ['id_usuario', 'nombres', 'apellidos', 'id_especialidad'], include: [{ model: Especialidad, as: 'especialidad', attributes: ['id_especialidad', 'nombre'] }] },
-  { model: CategoriaObra, as: 'categoria', attributes: ['id_categoria', 'nombre_categoria'] },
   { model: RevisionDocente, as: 'revisiones', attributes: ['estado_evaluacion', 'calificacion', 'fecha_revision'] }
 ];
 
@@ -217,16 +202,15 @@ export const obtenerObras = async (req, res) => {
     if (!esAdmin(req.usuario) && !esDocente(req.usuario) && !esEstudiante(req.usuario)) {
       return res.status(403).json({ mensaje: 'Tu rol no puede consultar estas obras.' });
     }
-    if (esAdmin(req.usuario) && req.usuario.permisos != null && ![
-      'obras.consultar', 'obras.subir', 'obras.editar', 'obras.publicar'
-    ].some((permiso) => adminTienePermiso(req.usuario, permiso))) {
-      return res.status(403).json({ mensaje: 'No tienes permisos para consultar las obras.' });
-    }
     const where = {};
     if (esEstudiante(req.usuario)) where.id_estudiante = req.usuario.id_usuario;
     const obras = await Obra.findAll({ where, attributes: camposObra, include: incluirObra, order: [['fecha_subida', 'DESC']] });
     const visibles = esDocente(req.usuario)
-      ? obras.filter((obra) => Number(obra.estudiante?.id_especialidad) === Number(req.usuario.id_especialidad))
+      ? obras.filter((obra) => (
+        Number(obra.id_especialidad || obra.estudiante?.id_especialidad) === Number(req.usuario.id_especialidad) &&
+        ((obra.estado_publicacion === 'Pendiente' && obra.revisiones.length === 0) ||
+          obra.revisiones.some((revision) => Number(revision.id_docente) === Number(req.usuario.id_usuario)))
+      ))
       : obras;
     return res.json(visibles.map((obra) => ({ ...obra.toJSON(), titulo: titulo(obra) })));
   } catch (error) {
@@ -239,36 +223,34 @@ export const crearObra = async (req, res) => {
   try {
     const usuario = req.usuario;
     const admin = esAdmin(usuario);
+    const modoEstudiante = admin && req.body.modo_estudiante === 'true';
     if (!admin && !esEstudiante(usuario)) {
       return res.status(403).json({ mensaje: 'Solo estudiantes y administradores pueden subir obras.' });
-    }
-    if (admin && !adminTienePermiso(usuario, 'obras.subir')) {
-      return res.status(403).json({ mensaje: 'No tienes permiso para subir obras.' });
     }
     const { medio, portada } = archivosDeSolicitud(req);
     const tituloObra = String(req.body.título || req.body.titulo || '').trim();
     if (!tituloObra || tituloObra.length > 150) {
       return res.status(400).json({ mensaje: 'El título de la obra es obligatorio y debe tener como máximo 150 caracteres.' });
     }
-    let categoria;
-    if (admin) {
-      const id_categoria = Number(req.body.id_categoria);
-      if (!Number.isInteger(id_categoria) || id_categoria < 1) {
-        return res.status(400).json({ mensaje: 'Selecciona una categoría válida para la obra institucional.' });
+    const autorNombre = modoEstudiante ? String(req.body.autor_nombre || '').trim() : '';
+    if (modoEstudiante && (!autorNombre || autorNombre.length > 200)) {
+      return res.status(400).json({ mensaje: 'Ingresa el nombre completo del autor (máximo 200 caracteres).' });
+    }
+    const tipoObra = admin && !modoEstudiante ? 'Institucional' : 'Estudiantil';
+    let especialidadObra = admin ? null : usuario.especialidad;
+    if (modoEstudiante) {
+      const id_especialidad = Number(req.body.id_especialidad);
+      if (!Number.isInteger(id_especialidad) || id_especialidad < 1) {
+        return res.status(400).json({ mensaje: 'Selecciona una especialidad para la obra del alumno.' });
       }
-      categoria = await CategoriaObra.findByPk(id_categoria);
-      if (!categoria) return res.status(400).json({ mensaje: 'La categoría seleccionada no existe.' });
-    } else {
+      especialidadObra = await Especialidad.findByPk(id_especialidad);
+      if (!especialidadObra) {
+        return res.status(400).json({ mensaje: 'La especialidad seleccionada no existe.' });
+      }
+    } else if (!admin) {
       if (!usuario.id_especialidad) {
         return res.status(400).json({ mensaje: 'Tu cuenta no tiene una especialidad asignada. Contacta con un administrador.' });
       }
-      [categoria] = await CategoriaObra.findOrCreate({
-        where: { nombre_categoria: 'Obras de estudiantes' },
-        defaults: { descripcion: null, id_creador: null }
-      });
-    }
-    if (admin && !/institucional|hist[oó]rica|grupal/i.test(categoria.nombre_categoria)) {
-      return res.status(400).json({ mensaje: 'Las obras del administrador deben ser institucionales, históricas o grupales.' });
     }
     let datosEspecialidad = {
       anio: obtenerAnioCreacion(req.body.anio_creacion),
@@ -281,15 +263,18 @@ export const crearObra = async (req, res) => {
     };
     let archivoPortada;
     let archivoMedio;
-    if (admin) {
-      archivoMedio = medio && tipoDeArchivo(medio) !== 'imagen' ? medio : null;
-      archivoPortada = portada || (archivoMedio ? null : medio);
-      if (!archivoPortada) return res.status(400).json({ mensaje: 'Selecciona una imagen para la obra.' });
-      if (archivoMedio && !portada) {
-        return res.status(400).json({ mensaje: 'Selecciona también una portada para el audio o video.' });
+    if (admin && !modoEstudiante) {
+      const tipoMedio = medio ? tipoDeArchivo(medio) : null;
+      archivoMedio = tipoMedio && tipoMedio !== 'imagen' ? medio : null;
+      archivoPortada = portada || (tipoMedio === 'imagen' ? medio : null);
+      if (tipoMedio === 'audio' && !portada) {
+        return res.status(400).json({ mensaje: 'Selecciona también una portada para el audio.' });
       }
       if (portada && !portada.mimetype.startsWith('image/')) {
         return res.status(400).json({ mensaje: 'La portada debe ser una imagen.' });
+      }
+      if (!archivoMedio && !archivoPortada) {
+        return res.status(400).json({ mensaje: 'Selecciona una imagen, audio o video para la obra.' });
       }
       if (!anioCreacionValido(datosEspecialidad.anio)) {
         return res.status(400).json({ mensaje: 'El año de creación no puede ser posterior al año actual.' });
@@ -304,7 +289,7 @@ export const crearObra = async (req, res) => {
       } catch (error) {
         return res.status(400).json({ mensaje: error.message });
       }
-      const especialidad = usuario.especialidad?.nombre;
+      const especialidad = especialidadObra?.nombre;
       const validacion = validarDatosEspecialidad({
         especialidad, body: req.body, detalles, medio, portada
       });
@@ -319,21 +304,27 @@ export const crearObra = async (req, res) => {
     ]);
     const obra = await Obra.create({
       id_estudiante: usuario.id_usuario,
-      id_categoria: categoria.id_categoria,
+      tipo_obra: tipoObra,
+      id_especialidad: Number(especialidadObra?.id_especialidad) || null,
+      autor_nombre: autorNombre || null,
       título: tituloObra,
       descripción: datosEspecialidad.descripcion,
-      técnica: datosEspecialidad.tecnica,
-      dimensiones: datosEspecialidad.dimensiones,
+      técnica: admin && datosEspecialidad.medioTipo === 'audio'
+        ? String(datosEspecialidad.detalles.genero_musical || '').trim() || null
+        : admin && datosEspecialidad.medioTipo === 'video' ? null : datosEspecialidad.tecnica,
+      dimensiones: admin && datosEspecialidad.medioTipo !== 'imagen' ? null : datosEspecialidad.dimensiones,
       anio_creacion: datosEspecialidad.anio,
-      imagen_url: subidaPortada.secure_url,
+      imagen_url: subidaPortada?.secure_url || null,
       media_url: subidaMedio?.secure_url || null,
       media_tipo: subidaMedio ? datosEspecialidad.medioTipo : 'imagen',
       detalles_especialidad: datosEspecialidad.detalles,
-      estado_publicacion: admin ? 'Publicado' : 'Pendiente'
+      estado_publicacion: admin && !modoEstudiante ? 'Publicado' : 'Pendiente'
     });
     const creada = await Obra.findByPk(obra.id_obra, { attributes: camposObra, include: incluirObra });
     return res.status(201).json({
-      mensaje: admin ? 'Obra institucional publicada.' : 'Obra enviada al docente de tu especialidad para revisión.',
+      mensaje: admin && !modoEstudiante
+        ? 'Obra institucional publicada.'
+        : 'Obra enviada al docente de la especialidad para revisión.',
       obra: { ...creada.toJSON(), titulo: titulo(creada) }
     });
   } catch (error) {
@@ -344,15 +335,18 @@ export const crearObra = async (req, res) => {
 
 export const reenviarObra = async (req, res) => {
   try {
-    const administradorGeneral = esAdministradorGeneral(req.usuario);
-    if (!esEstudiante(req.usuario) && !administradorGeneral) {
-      return res.status(403).json({ mensaje: 'Solo un estudiante puede corregir y reenviar su obra.' });
+    const administrador = esAdmin(req.usuario);
+    if (!esEstudiante(req.usuario) && !administrador) {
+      return res.status(403).json({ mensaje: 'Solo un estudiante o administrador puede corregir y reenviar esta obra.' });
     }
     const obra = await Obra.findByPk(req.params.id, {
-      include: [{ model: Usuario, as: 'estudiante', include: [{ model: Especialidad, as: 'especialidad' }] }]
+      include: [
+        { model: Especialidad, as: 'especialidad' },
+        { model: Usuario, as: 'estudiante', include: [{ model: Especialidad, as: 'especialidad' }] }
+      ]
     });
     if (!obra) return res.status(404).json({ mensaje: 'Obra no encontrada.' });
-    if ((!administradorGeneral && Number(obra.id_estudiante) !== Number(req.usuario.id_usuario)) ||
+    if ((!administrador && Number(obra.id_estudiante) !== Number(req.usuario.id_usuario)) ||
         obra.estado_publicacion !== 'Rechazado') {
       return res.status(403).json({ mensaje: 'Solo puedes corregir tus propias obras rechazadas.' });
     }
@@ -369,7 +363,7 @@ export const reenviarObra = async (req, res) => {
       return res.status(400).json({ mensaje: error.message });
     }
     const validacion = validarDatosEspecialidad({
-      especialidad: obra.estudiante?.especialidad?.nombre,
+      especialidad: especialidadDeObra(obra)?.nombre,
       body: req.body,
       detalles,
       medio,
@@ -416,11 +410,14 @@ export const actualizarObraEstudiante = async (req, res) => {
       return res.status(403).json({ mensaje: 'Solo un estudiante puede editar sus obras pendientes.' });
     }
     const obra = await Obra.findByPk(req.params.id, {
-      include: [{
-        model: Usuario,
-        as: 'estudiante',
-        include: [{ model: Especialidad, as: 'especialidad' }]
-      }]
+      include: [
+        { model: Especialidad, as: 'especialidad' },
+        {
+          model: Usuario,
+          as: 'estudiante',
+          include: [{ model: Especialidad, as: 'especialidad' }]
+        }
+      ]
     });
     if (!obra) return res.status(404).json({ mensaje: 'Obra no encontrada.' });
     if (Number(obra.id_estudiante) !== Number(req.usuario.id_usuario)) {
@@ -442,7 +439,7 @@ export const actualizarObraEstudiante = async (req, res) => {
     }
     const { medio, portada } = archivosDeSolicitud(req);
     const validacion = validarDatosEspecialidad({
-      especialidad: obra.estudiante?.especialidad?.nombre,
+      especialidad: especialidadDeObra(obra)?.nombre,
       body: req.body,
       detalles,
       medio,
@@ -483,9 +480,6 @@ export const eliminarObra = async (req, res) => {
     if (!administrador && !estudiante) {
       return res.status(403).json({ mensaje: 'No tienes permiso para eliminar obras.' });
     }
-    if (administrador && !adminTienePermiso(req.usuario, 'obras.eliminar')) {
-      return res.status(403).json({ mensaje: 'No tienes permiso para eliminar obras.' });
-    }
 
     const obra = await Obra.findByPk(req.params.id);
     if (!obra) return res.status(404).json({ mensaje: 'Obra no encontrada.' });
@@ -510,11 +504,14 @@ export const actualizarObra = async (req, res) => {
       return res.status(403).json({ mensaje: 'Solo un administrador puede editar obras desde este panel.' });
     }
     const obra = await Obra.findByPk(req.params.id, {
-      include: [{
-        model: Usuario,
-        as: 'estudiante',
-        include: [{ model: Especialidad, as: 'especialidad' }]
-      }]
+      include: [
+        { model: Especialidad, as: 'especialidad' },
+        {
+          model: Usuario,
+          as: 'estudiante',
+          include: [{ model: Especialidad, as: 'especialidad' }]
+        }
+      ]
     });
     if (!obra) return res.status(404).json({ mensaje: 'Obra no encontrada.' });
 
@@ -527,7 +524,7 @@ export const actualizarObra = async (req, res) => {
       return res.status(400).json({ mensaje: 'El año de creación no puede ser posterior al año actual.' });
     }
     const { medio, portada } = archivosDeSolicitud(req);
-    const especialidad = obra.estudiante?.especialidad;
+    const especialidad = especialidadDeObra(obra);
     const esMusica = /m[uú]sica/i.test(especialidad?.nombre || '');
     const archivoPortada = portada || (!esMusica && medio?.mimetype.startsWith('image/') ? medio : null);
     const archivoMedio = esMusica && medio && tipoDeArchivo(medio) !== 'imagen' ? medio : null;
@@ -540,6 +537,10 @@ export const actualizarObra = async (req, res) => {
     if (esMusica && medio && !archivoMedio) {
       return res.status(400).json({ mensaje: 'En Música, el archivo principal debe ser audio o video.' });
     }
+    if (esMusica && archivoMedio && tipoDeArchivo(archivoMedio) === 'audio' &&
+        !archivoPortada && !obra.imagen_url) {
+      return res.status(400).json({ mensaje: 'Selecciona una portada para el audio.' });
+    }
     let detalles = obra.detalles_especialidad || {};
     if (req.body.detalles_especialidad) {
       try {
@@ -547,6 +548,10 @@ export const actualizarObra = async (req, res) => {
       } catch (error) {
         return res.status(400).json({ mensaje: error.message });
       }
+    }
+    if (/pintura|escultura|artes? visuales/i.test(especialidad?.nombre || '') &&
+        !String(detalles.ubicacion || '').trim()) {
+      return res.status(400).json({ mensaje: 'Indica dónde se encuentra la obra.' });
     }
     const [subidaPortada, subidaMedio] = await Promise.all([
       archivoPortada ? subirACloudinary(archivoPortada) : Promise.resolve(null),
@@ -575,9 +580,9 @@ export const actualizarObra = async (req, res) => {
 
 export const revisarObra = async (req, res) => {
   try {
-    const administradorGeneral = esAdministradorGeneral(req.usuario);
-    if (!esDocente(req.usuario) && !administradorGeneral) {
-      return res.status(403).json({ mensaje: 'Solo un docente o el administrador general puede revisar esta obra.' });
+    const administrador = esAdmin(req.usuario);
+    if (!esDocente(req.usuario) && !administrador) {
+      return res.status(403).json({ mensaje: 'Solo un docente o administrador puede revisar esta obra.' });
     }
     const estado = req.body.estado_evaluacion;
     if (!['Aprobado', 'Rechazado'].includes(estado)) {
@@ -586,7 +591,7 @@ export const revisarObra = async (req, res) => {
     const obra = await Obra.findByPk(req.params.id, { include: [{ model: Usuario, as: 'estudiante' }] });
     if (!obra) return res.status(404).json({ mensaje: 'Obra no encontrada.' });
     if (obra.estado_publicacion !== 'Pendiente' ||
-        (!administradorGeneral && obra.estudiante.id_especialidad !== req.usuario.id_especialidad)) {
+        (!administrador && Number(obra.id_especialidad || obra.estudiante.id_especialidad) !== Number(req.usuario.id_especialidad))) {
       return res.status(403).json({ mensaje: 'La obra no está pendiente o no corresponde a tu especialidad.' });
     }
     const calificacion = req.body.calificacion === null || req.body.calificacion === '' || req.body.calificacion === undefined
@@ -601,26 +606,45 @@ export const revisarObra = async (req, res) => {
     if (calificacion < 0) {
       return res.status(400).json({ mensaje: 'La nota no puede ser menor que 0.' });
     }
+    if (estado === 'Aprobado' && (calificacion === null || calificacion < 11)) {
+      return res.status(400).json({ mensaje: 'La calificación mínima para aprobar obra es 11.' });
+    }
     const transaction = await Obra.sequelize.transaction();
     try {
-      await RevisionDocente.create({
-        id_obra: obra.id_obra,
-        id_docente: req.usuario.id_usuario,
+      const revisionExistente = await RevisionDocente.findOne({
+        where: { id_obra: obra.id_obra },
+        transaction,
+        lock: transaction.LOCK.UPDATE
+      });
+      if (revisionExistente && Number(revisionExistente.id_docente) !== Number(req.usuario.id_usuario)) {
+        await transaction.rollback();
+        return res.status(409).json({ mensaje: 'Esta obra ya fue revisada por otro docente y no puede recibir otra revisión.' });
+      }
+      const datosRevision = {
         estado_evaluacion: estado,
         observaciones: String(req.body.observaciones || '').trim() || null,
         calificacion
+      };
+      if (revisionExistente) await revisionExistente.update(datosRevision, { transaction });
+      else await RevisionDocente.create({
+        id_obra: obra.id_obra,
+        id_docente: req.usuario.id_usuario,
+        ...datosRevision
       }, { transaction });
       await obra.update({
         estado_publicacion: estado === 'Aprobado' ? 'Publicado' : 'Rechazado'
       }, { transaction });
       await transaction.commit();
     } catch (error) {
-      await transaction.rollback();
+      if (!transaction.finished) await transaction.rollback();
       throw error;
     }
     return res.json({ mensaje: estado === 'Aprobado' ? 'Obra aprobada y publicada en la galería.' : 'Obra rechazada.' });
   } catch (error) {
     console.error('Error al revisar la obra:', error);
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({ mensaje: 'Esta obra ya fue revisada y no puede recibir otra revisión.' });
+    }
     return res.status(500).json({ mensaje: 'No se pudo guardar la revisión.' });
   }
 };

@@ -1,12 +1,16 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import 'dotenv/config';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import models from '../models/index.js';
 
-const tokenSecret = process.env.JWT_SECRET || randomBytes(32).toString('hex');
+const tokenSecret = process.env.JWT_SECRET;
+if (!tokenSecret || tokenSecret.length < 32) {
+  throw new Error('JWT_SECRET es obligatorio y debe tener al menos 32 caracteres.');
+}
 
 export const crearToken = (id_usuario) => {
   const payload = Buffer.from(JSON.stringify({
     id_usuario,
-    exp: Date.now() + 12 * 60 * 60 * 1000
+    exp: Date.now() + 30 * 24 * 60 * 60 * 1000
   })).toString('base64url');
   const signature = createHmac('sha256', tokenSecret).update(payload).digest('base64url');
   return `${payload}.${signature}`;
@@ -25,8 +29,16 @@ export const autenticar = async (req, res, next) => {
       return res.status(401).json({ mensaje: 'Sesión inválida.' });
     }
 
-    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
-    if (!Number.isInteger(claims.id_usuario) || claims.exp < Date.now()) {
+    let claims;
+    try {
+      claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    } catch {
+      return res.status(401).json({ mensaje: 'Sesión inválida.' });
+    }
+    if (!claims || !Number.isInteger(claims.id_usuario) || !Number.isFinite(claims.exp)) {
+      return res.status(401).json({ mensaje: 'Sesión inválida.' });
+    }
+    if (claims.exp <= Date.now()) {
       return res.status(401).json({ mensaje: 'La sesión ha expirado. Inicia sesión nuevamente.' });
     }
 
@@ -44,7 +56,7 @@ export const autenticar = async (req, res, next) => {
     next();
   } catch (error) {
     console.error('Error al autenticar la solicitud:', error);
-    return res.status(401).json({ mensaje: 'Sesión inválida o expirada.' });
+    return next(error);
   }
 };
 
@@ -64,12 +76,9 @@ export const esAdministradorGeneral = (usuario) => (
 export const exigirPermiso = (...permisosRequeridos) => (req, res, next) => {
   const nombreRol = req.usuario?.rol?.nombre_rol?.toLocaleLowerCase('es') || '';
   const esAdministrador = nombreRol.includes('admin');
-  const permisos = req.usuario?.permisos;
-  const autorizado = esAdministrador && (
-    permisos === null ||
-    (Array.isArray(permisos) && permisosRequeridos.some((permiso) => permisos.includes(permiso)))
-  );
-  if (!autorizado) {
+  const tienePermiso = Array.isArray(req.usuario?.permisos) &&
+    permisosRequeridos.some((permiso) => req.usuario.permisos.includes(permiso));
+  if (!esAdministrador && !tienePermiso) {
     return res.status(403).json({ mensaje: 'No tienes permisos para realizar esta acción.' });
   }
   next();

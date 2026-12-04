@@ -22,6 +22,7 @@ export default (sequelize, DataTypes) => {
     sequelize,
     modelName: 'RevisionDocente',
     tableName: 'revisiones_docente',
+    indexes: [{ unique: true, fields: ['id_obra'] }],
     timestamps: false
   });
   return RevisionDocente;

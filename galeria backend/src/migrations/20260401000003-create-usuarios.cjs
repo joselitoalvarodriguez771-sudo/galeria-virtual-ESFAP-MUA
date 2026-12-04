@@ -28,8 +28,11 @@ module.exports = {
       correo_electronico: { type: Sequelize.STRING(150), allowNull: false, unique: true },
       telefono: { type: Sequelize.STRING(20), allowNull: true },
       contraseña: { type: Sequelize.STRING(255), allowNull: false },
-      biografía: { type: Sequelize.TEXT, allowNull: true },
-      foto_perfil: { type: Sequelize.STRING(255), allowNull: true },
+      permisos: {
+        type: Sequelize.JSON,
+        allowNull: true,
+        defaultValue: null
+      },
       estado: {
         type: Sequelize.ENUM('Activo', 'Inactivo'),
         defaultValue: 'Activo'
